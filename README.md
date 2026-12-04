@@ -1,0 +1,28 @@
+# Reducing Post-Quantum Cryptography to SAT
+
+[Read the paper (PDF)](Reducing_Post_Quantum_Cryptography_to_SAT.pdf) · [LaTeX source](Reducing_Post_Quantum_Cryptography_to_SAT.tex) · [BibTeX](references.bib) · [Consolidated measurements](data/consolidated.csv)
+
+This repository contains the source printed in the article, a Lean 4 proof of the gate and trace encoding, and reproducible measurements for public arithmetic and verification components in ten post-quantum schemes. The two complete 256-coefficient forward NTTs and the SLH-DSA-SHAKE-128 tree node have standard parameters. The remaining family examples use the parameters shown in the ledger.
+
+## Reproduce
+
+Run from the repository root with Python 3.10 or newer and assertions enabled.
+
+```sh
+python3 src/experiment.py --out .
+python3 src/ntt.py --out . --audit-large --emit all
+python3 src/ledger.py --out .
+python3 src/figures.py --out . --compile
+lean formal/Graph.lean
+tectonic Reducing_Post_Quantum_Cryptography_to_SAT.tex
+```
+
+The circuit generators and checks use only the Python standard library. The figure PDFs use Tectonic and PGFPlots. The second command writes and verifies the two large standard NTT formulas as gzip-compressed DIMACS. Their combined uncompressed size is 638,261,016 bytes. The large streams can also be regenerated individually using `--emit ntt203` or `--emit ntt204`. File sizes and SHA-256 digests are in [the text audit](data/ntt_audit.csv).
+
+- [Circuit construction and tests](src/)
+- [Proof and verification record](formal/)
+- [Example DIMACS formulas](dimacs/)
+- [Growth figures](figures/)
+- [Measured counts and verification coverage](data/)
+
+A graph exposes its input bits and separate output ports. Counts include one pinned Boolean constant and one variable for each allocated AND or XOR gate. Counts for individual components are distinct from whole-KEM or whole-signature-verifier sizes.
