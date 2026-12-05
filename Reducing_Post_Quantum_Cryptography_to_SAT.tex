@@ -1,0 +1,1854 @@
+% Standalone article. Compile with Tectonic or XeLaTeX (twice).
+% All plots, bibliography entries and tested source listings are inline.
+\documentclass[10pt,a4paper]{article}
+\usepackage[left=23mm,right=23mm,top=22mm,bottom=23mm,headheight=14pt,footskip=28pt]{geometry}
+\usepackage{fontspec,amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,tabularx,array,xcolor,enumitem,needspace,caption}
+\usepackage{tikz,pgfplots,pdflscape,fancyhdr,titlesec,listings,xurl,hyperref}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\pgfplotsset{compat=1.17}
+\definecolor{navy}{HTML}{122F49}
+\definecolor{teal}{HTML}{006D71}
+\definecolor{rust}{HTML}{98411E}
+\definecolor{slate}{HTML}{425B70}
+\definecolor{ice}{HTML}{EAF3F4}
+\definecolor{codebg}{HTML}{F7F9FA}
+\newcommand{\repourl}{https://github.com/PolloXDDD/post-quantum-cryptography-to-sat}
+\newcommand{\repolink}{\href{\repourl}{\texttt{github.com/PolloXDDD/post-quantum-cryptography-to-sat}}}
+\hypersetup{pdftitle={Reducing Post-Quantum Cryptography to SAT},pdfauthor={PolloXDDD},colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered=true}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4.3pt}
+\linespread{1.06}\raggedbottom
+\setlength{\emergencystretch}{1.5em}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{\footnotesize\sffamily\color{slate}Reducing Post-Quantum Cryptography to SAT}
+\fancyhead[R]{\footnotesize\sffamily\color{teal}Public computations}
+\fancyfoot[L]{\footnotesize\sffamily\color{slate}\href{\repourl}{PolloXDDD}\quad/\quad Research preprint}
+\fancyfoot[R]{\sffamily\bfseries\color{navy}\thepage}
+\renewcommand{\headrulewidth}{0.35pt}
+\titleformat{\section}{\Large\sffamily\bfseries\color{navy}}{\textcolor{teal}{\thesection}}{.6em}{}
+\titleformat{\subsection}{\large\sffamily\bfseries\color{navy}}{\textcolor{teal}{\thesubsection}}{.55em}{}
+\titlespacing*{\section}{0pt}{14pt}{5pt}
+\titlespacing*{\subsection}{0pt}{10pt}{3pt}
+\captionsetup{font=small,labelfont={bf,sf,color=teal},labelsep=period,skip=5pt}
+\setlist{nosep,leftmargin=1.5em}
+\newtheoremstyle{compact}{6pt}{2pt}{\normalfont}{}{\bfseries\color{navy}}{.}{.45em}{}
+\theoremstyle{compact}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem{defn}[thm]{Definition}
+\newtheorem{prop}[thm]{Proposition}
+\newtheorem{cor}[thm]{Corollary}
+\renewcommand{\qedsymbol}{\textcolor{teal}{\ensuremath{\square}}}
+\newcommand{\F}{\mathbb F}
+\newcommand{\B}{\{0,1\}}
+\newcommand{\Z}{\mathbb Z}
+\newcommand{\code}[1]{\texttt{\detokenize{#1}}}
+\newcommand{\tagid}[1]{\textsf{\textbf{\textcolor{teal}{#1}}}}
+\newcommand{\sz}[1]{\ensuremath{\mathcal S(#1)}}
+\newcommand{\meth}[1]{\par\smallskip\noindent\textbf{\color{teal}#1}\enspace}
+\newcommand{\strap}[1]{\textsf{\footnotesize\bfseries\color{teal}#1}}
+\newcommand{\boxtext}[1]{\par\smallskip\begingroup\setlength\fboxsep{8pt}\noindent\colorbox{ice}{\parbox{\dimexpr\linewidth-2\fboxsep}{#1}}\endgroup\par\smallskip}
+\IfFontExistsTF{DejaVu Sans Mono}{\newfontfamily\leanmono{DejaVu Sans Mono}}{\newcommand{\leanmono}{\ttfamily}}
+\lstset{basicstyle=\ttfamily\fontsize{7.8}{9.3}\selectfont,
+  columns=fullflexible,keepspaces=true,showstringspaces=false,
+  backgroundcolor=\color{codebg},rulecolor=\color{teal!40},frame=l,
+  xleftmargin=19pt,framexleftmargin=4pt,numbers=left,numbersep=7pt,
+  numberstyle=\tiny\color{slate},keywordstyle=\bfseries\color{navy},
+  stringstyle=\color{rust},commentstyle=\color{teal},tabsize=4,
+  breaklines=true,breakatwhitespace=false,upquote=true,
+  aboveskip=8pt,belowskip=7pt}
+\tikzset{box/.style={draw=teal,rounded corners=2pt,fill=ice,align=center,
+ minimum height=8mm,font=\small\sffamily,text=navy}, wire/.style={-{Stealth[length=2mm]},draw=navy,line width=.6pt}}
+\begin{document}
+\thispagestyle{plain}
+\strap{RESEARCH PREPRINT\hfill BOOLEAN REPRESENTATIONS\quad / \quad 2026}
+\par\noindent{\color{teal}\rule{\linewidth}{1.3pt}}
+\vspace{6pt}
+{\sffamily\bfseries\color{navy}\fontsize{28}{31}\selectfont
+Reducing Post-Quantum\\Cryptography to SAT\par}
+\vspace{6pt}
+{\large\sffamily\color{slate}Public relations, uniquely determined traces and structural costs\par}
+\vspace{4pt}
+{\sffamily\bfseries PolloXDDD\hfill\textnormal{\small\sffamily 4 December 2026}}
+\section*{Abstract}
+\phantomsection\addcontentsline{toc}{section}{Abstract}
+A public computation can be described by the pairs of input and output strings it permits. We compile such graphs into bounded fan-in circuits and conjunctive normal form (CNF) with a unique internal trace for each valid pair. Exact accounting separates interface bits, allocated gates, clause widths, literal occurrences and depth. We apply the construction to ten post-quantum schemes. At standard parameters, the complete forward number-theoretic transforms (NTTs) of ML-KEM and ML-DSA use 1,310,624 and 5,734,411 gates in our implementation. A SHAKE tree node with two 128-bit children uses 151,360 gates. On a binary cyclic product of length 64, factoring a common parity reduces 4,096 gates to 127. The source and proofs explain why these counts depend on the chosen arithmetic, public constants and interface. We check emitted clauses against independent references on 4,800 input cases across exhaustively tested models and 17 further vectors. Lean 4 verifies the gate, trace and projection equivalences. The measurements describe individual computations and imply no bound on the time required to solve an inverse problem.
+\section{Introduction}
+What has to be added to a Boolean circuit to specify its outputs in CNF? The answer depends on whether outputs remain visible, on the gate basis and on how often the same subexpression is built. Even the choice between a public coefficient supplied as an input and the same coefficient fixed at compile time can change the order of growth.
+
+We use one convention throughout. All input and output bits are original variables. A pinned constant and the results of allocated gates are auxiliary. We ask three questions. Does projection give exactly the intended relation? How many objects does the construction emit? Which changes in arithmetic and sharing reduce that number?
+
+The main evidence is the consolidated table on page~\pageref{tab:ledger}. The fifteen rows include two small NTT controls, two standard forward transforms and a full-width hash node. Each remaining row isolates a specific public operation. Scheme-level compositions receive symbolic bounds. No row purports to measure a complete encapsulation or signature verifier.
+\boxtext{\strap{CODE AND REPRODUCTION}\par
+\small The code used to implement the reductions, rerun the checks and regenerate the figures is available at \repolink. Appendix~\ref{app:source} also prints the complete executable sources.}
+
+\vfill\par\noindent\strap{READER'S GUIDE}\par
+\smallskip
+{\small\sffamily
+\hyperref[sec:frame]{Graph theorem\ \pageref*{sec:frame}}
+\hfill\hyperref[sec:lattice]{NTTs\ \pageref*{sec:lattice}}
+\hfill\hyperref[sec:cost]{Bounds\ \pageref*{sec:cost}}
+\hfill\hyperref[tab:ledger]{All results\ \pageref*{tab:ledger}}
+\hfill\hyperref[app:guide]{Reproduction\ \pageref*{app:guide}}
+\hfill\hyperref[app:source]{Code\ \pageref*{app:source}}}
+\clearpage
+
+\section{Related Work}
+This study builds on full definitional clauses in the tradition of Tseitin~\cite{tse}. Polarity-sensitive translations~\cite{pg} can omit directions that are redundant for a given satisfiability query. A retained internal variable can then have several possible values. For example, $z\Rightarrow a\land b$ permits either value of $z$ when $a=b=1$. Full definitions make the trace observable and allow us to test uniqueness one gate at a time.
+
+Word-level simplification followed by bit-blasting is established practice~\cite{boo}. Böving et al.~\cite{bv} give a substantially broader verified bit-blasting procedure in Lean. Emdin et al.~\cite{par} study CNF representations of parity, including lower bounds in the presence of auxiliary variables. The elementary unassisted parity bound used here is a special case. We make no priority claim for any of these techniques.
+
+Three strands of work overlap with the applications. Hwang et al.~\cite{vntt} verify optimized NTT multiplications, including Kyber. Berton et al.~\cite{sdp} formulate codeword and syndrome constraints as SAT problems. Policharla et al.~\cite{pqp} study post-quantum credentials and a Dilithium variant adapted to a proof system. Implementation correctness, search performance and proof-system cost use different units from the number of literal occurrences in a port-preserving Boolean graph.
+
+\meth{Bibliographic scope} We searched the IACR Cryptology ePrint Archive, arXiv, IEEE Xplore, the ACM Digital Library, SpringerLink and NIST through indexed records, and followed links to papers and specifications. Search combinations included \emph{Kyber/Dilithium, NTT, verification, SAT, CNF}, \emph{post-quantum signature verification circuits}, \emph{syndrome decoding SAT}, \emph{verified bit-blasting} and \emph{CNF parity}. We compared the mathematical operation, inputs left free, cost unit and availability of a serialized graph. The search was targeted and does not establish priority.
+
+The records examined did not identify the same joint dataset of full forward transforms, ordered hash nodes and small public maps under one numbering rule. The contributions of this study are the specific implementations, a stagewise accounting identity checked against serialized expansions, and the cross-family measurements with tests of projected semantics. We include proofs of gate lower bounds under explicit restrictions. We do not claim that the general reductions or the underlying algorithms originate here.
+
+\section{Mathematical Preliminaries}
+\begin{defn}[Interface and projection]
+Let $x\in\B^i$, $y\in\B^o$. A total function $f$ has graph $\Gamma_f=\{(x,y):y=f(x)\}$. For a partial specification on $D\subseteq\B^i$, use a total extension $\bar f$ and the predicate $x\in D\land y=\bar f(x)$. A formula $\Phi(x,y,u)$ \emph{represents} a relation $R$ if $R(x,y)\iff\exists u\,\Phi(x,y,u)$ for every pair. It has \emph{unique extension} if each pair in $R$ permits exactly one $u$.
+\end{defn}
+A signed wire $-v$ denotes the complement of the bit on wire $v$. Bit $j$ of a word has weight $2^j$, starting at $j=0$. Concatenated words occupy consecutive groups of bits. A polynomial is stored coefficient by coefficient from degree zero. Byte order required by a specification is handled explicitly before interpreting a bit string as a number.
+
+Throughout, $\operatorname{wt}$ denotes Hamming weight, $\operatorname{rev}_p$ reverses exactly $p$ binary digits, and $w=\lceil\log_2 q\rceil$. Integer residues in $[0,q)$ are \emph{canonical}. For odd $q$, the centered lift of $a$ is $a$ if $0\le a\le (q-1)/2$ and $a-q$ otherwise. Individual arithmetic experiments totalize an input word by reduction modulo $q$. A protocol requiring canonical encodings must also reject invalid strings.
+\section{General SAT Representation Framework}\label{sec:frame}
+\subsection{From public inputs to a Boolean predicate}
+Let $C$ be a directed acyclic graph of binary AND and XOR gates. Permutations, fan-out and complemented edges are free. OR is available as $\neg(\neg a\land\neg b)$. A selector for two bits is
+\[
+ \operatorname{sel}(s,t,f)=f\oplus\big(s\land(f\oplus t)\big).
+\]
+It returns $f$ at $s=0$ and $t$ at $s=1$. These operations implement fixed-width arithmetic and conditional execution. A public parameter can be hardwired or retained as a free input. Those choices define different interfaces.
+
+Circuit-SAT requires a single acceptance bit. For a graph, form $P_C(x,y)=\bigwedge_{j=1}^o \neg(y_j\oplus C_j(x))$ and conjoin any domain test. For $o>0$ the graph comparator adds $o$ XORs and $o-1$ ANDs before folding, at most $1+\lceil\log_2 o\rceil$ further levels. For a verifier, simply require its Boolean output to be true. Tables count the computational DAG before the comparator. CNF implements the output test by two clauses per port.
+\subsection{Local clauses and an exact graph theorem}
+For signed input literals $a,b$, write juxtaposed brackets for a conjunction of clauses. The fresh variable $z$ is positive.
+\begin{align*}
+D_{\land}(a,b,z)&=[\neg a\vee\neg b\vee z]\,[a\vee\neg z]\,[b\vee\neg z],\\
+D_{\oplus}(a,b,z)&=[a\vee b\vee\neg z]\,[a\vee\neg b\vee z]\,
+                [\neg a\vee b\vee z]\,[\neg a\vee\neg b\vee\neg z].
+\end{align*}
+\begin{lem}[Gate equivalence]\label{lem:local}
+For either operation $\circ$, $D_\circ$ is true exactly when $z=a\circ b$.
+\end{lem}
+\begin{proof}
+The first AND clause forces $z$ when both inputs are true. The other two clauses require both inputs when $z$ is true. For XOR the four clauses exclude respectively the triples $001,010,100,111$ in the order $(a,b,z)$. These are exactly the rows with $z\ne a\oplus b$. Substitution of signed, constant or even repeated literals preserves the two identities.
+\end{proof}
+\meth{Compiler pseudocode} The circuit supplies a topological list of gates and a list of signed output taps $t_j$. This algorithm also describes the numbering in the DIMACS files.
+\begin{enumerate}
+\item Reserve variable 1 for true, emit $(1)$ and assign inputs to $2,\ldots,i+1$.
+\item For each retained gate, assign the next index $z$. Append $D_\circ(a,b,z)$ using its earlier signed input indices.
+\item Reserve $o$ fresh variables $y_j$. Append $(\neg y_j\vee t_j)$ and $(y_j\vee\neg t_j)$ for each port. Return the conjunction $\Phi_C$.
+\end{enumerate}
+\begin{thm}[Graph, uniqueness and satisfiability]\label{thm:graph}
+With $u$ the constant and gate variables, for every $x,y$,
+\[
+ \#\{u:\Phi_C(x,y,u)\}=\mathbf{1}\{y=C(x)\}.
+\]
+Consequently $P_C\land B$ and $\Phi_C\land B$ are equisatisfiable under any common Boolean restriction $B(x,y)$, including fixed inputs, fixed outputs or domain conditions.
+\end{thm}
+\begin{proof}
+Fix $x$. The unit fixes the constant. Induct on the topological gate index. Earlier values have already been determined, so Lemma~\ref{lem:local} gives one and only one possible next bit. Assigning that bit satisfies all the clauses of its gate. This constructs a unique legal trace, including any unused gates. The two port clauses force equality to the corresponding tap. Thus every model projects to a valid pair (soundness) and every valid pair extends to the constructed trace (completeness). Intersecting both projected sets with $B$ and testing nonemptiness proves the last claim.
+\end{proof}
+
+\begin{cor}[Composition]\label{cor:comp}
+Suppose each block computes a specified map on its domain and its outputs meet the next block's preconditions. Connect its signed taps to that block in place of input variables and allocate fresh IDs for new gates. The graph of the composite has the guarantees of Theorem~\ref{thm:graph}.
+\end{cor}
+\begin{proof}
+Induction over blocks establishes that the values at every boundary are the specified mathematical ones. The resulting gates still have a topological order, so the theorem applies to the entire list. If a validity flag is needed, conjoin it to acceptance. The arithmetic on rejected inputs may be totalized arbitrarily.
+\end{proof}
+\subsection{Bounded public algorithms}
+Fix the lengths of all strings, the public loop bounds and, if relevant, an explicit tape of coins. Deterministic verification fixes every intermediate value. For a randomized public computation, the coin bits belong to $x$ in the graph theorem. Projecting them away gives existence of a legal execution and can remove uniqueness for a given public pair. The graph does not encode probabilities.
+
+\begin{prop}[Control flow and finite selection]\label{prop:unroll}
+A bounded sequence of word operations and branches admits a circuit obtained by unrolling the sequence, translating each operation and selecting the updated state. For a state of $b$ bits, a conditional update adds at most $3b$ gates and three levels after the alternatives are available. A read from $h$ words of $w$ bits costs $O(hw)$ gates and $O(\log(h+1))$ levels once the address is available.
+\end{prop}
+\begin{proof}
+Compute both candidate states, then apply the selector bitwise. Its two cases prove semantic preservation at that update. Induct over updates, retaining a halted state by selection. Pad the array with dummy words to a power of two below $2h$ for $h>1$. Successive address bits select the appropriate half at each level of a binary tree. There are fewer than $2h$ word selectors and $\lceil\log_2 h\rceil$ levels. Handle $h=1$ by wiring. Enforce the specified range check for invalid addresses.
+\end{proof}
+An extendable-output sampler with rejection needs an explicit boundary. Given a budget of $U$ candidates, carry a count and a success bit, append acceptable candidates in order and require success when the requested population is reached. This models exactly the executions that complete within the budget. For fixed public data one can expand the public values first. We do not equate a finite cutoff with an unbounded sampler or assume that all byte strings are well formed.
+
+\subsection{A complete small DIMACS example}
+The following is the entire graph of $y=x_0\oplus x_1$. Its numbering is also the first kind of building block in a binary syndrome. A signed integer denotes a literal and the final zero ends a clause.
+\begin{center}
+\begin{minipage}[c]{.44\linewidth}
+\begin{lstlisting}[numbers=none,basicstyle=\small\ttfamily,xleftmargin=5pt]
+c true=1 inputs=2 outputs=1
+p cnf 5 7
+1 0
+2 3 -4 0
+2 -3 4 0
+-2 3 4 0
+-2 -3 -4 0
+-5 4 0
+5 -4 0
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[c]{.52\linewidth}
+\centering
+\begin{tikzpicture}
+\node[box] (a) at (0,.68) {$x_0$ (2)};
+\node[box] (b) at (0,-.68) {$x_1$ (3)};
+\node[box] (g) at (2,0) {XOR (4)};
+\node[box] (o) at (4.4,0) {$y$ (5)};
+\draw[wire] (a) -- (g);\draw[wire] (b) -- (g);
+\draw[wire] (g) -- node[above,font=\scriptsize]{copy} (o);
+\end{tikzpicture}
+\small\par Input $(1,0)$ forces variable 4 to one, then forces variable 5 to one. Adding the unit $(-5)$ rules out this input. The graph uses five variables, seven clauses and 17 literal occurrences.
+\end{minipage}
+\end{center}
+
+\subsection{Bit-level arithmetic and the cost of reduction}\label{sec:arith}
+The table below describes gate \emph{requests} before constant folding or sharing. In raw mode every request becomes an allocated gate, even if its result is later discarded. Set $A$ and $X$ equal to the numbers of AND and XOR gates and $G=A+X$. Depth counts gate levels from an input or the constant to an output tap. A bit permutation has depth zero.
+\begin{lem}[Carries and conditional reduction]\label{lem:arith}
+On words of length $k$, the recurrence
+\[
+ t_j=a_j\oplus b_j,\quad s_j=t_j\oplus c_j,\quad
+ c_{j+1}=(a_j\land b_j)\oplus(t_j\land c_j)
+\]
+returns the sum including the initial carry. Complementing $b$ and setting $c_0=1$ implements subtraction, with final carry $\mathbf{1}\{a\ge b\}$. For $1<q<2^w$ and $0\le t<2q$ fitting in $k\ge w$ bits, one such subtraction and $w$ selectors return $t\bmod q$.
+\end{lem}
+\begin{proof}
+The two terms generating a carry are mutually exclusive. They cover the cases of two input ones or one input one plus a carry. Hence $a_j+b_j+c_j=s_j+2c_{j+1}$. Multiply by $2^j$ and sum to cancel the internal carries. With the complemented subtrahend the integer result is $2^k+a-b$, proving the comparison. Subtract $q$, choosing the difference if its carry is one and the original input otherwise. In both branches the result is in $[0,q)$ and fits in $w$ bits.
+\end{proof}
+An arbitrary $w$-bit input needs just one conditional reduction since $2^w\le2q$. Canonical operands have $a+b<2q$. For subtraction, $q-b$ fits in $w$ bits and $a+(q-b)<2q$, even when $b=0$. The code uses a $w+1$-bit intermediate. For modulus $2^w$ use truncated addition or subtraction directly.
+\begin{center}\begin{minipage}{\linewidth}\centering\small
+\captionof{table}{Exact raw counts. A depth bound for each row is its gate count. Parallel bit selectors take three levels.}\label{tab:raw}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Operation & $A$ & $X$ & $G$\\\midrule
+Select $w$ bits & $w$ & $2w$ & $3w$\\
+Add/subtract, keep carry at width $w$ & $2w$ & $3w$ & $5w$\\
+Add/subtract, discard carry & $2w-2$ & $3w-1$ & $5w-3$\\
+One reduction, input width $k$ & $2k+w$ & $3k+2w$ & $5k+3w$\\
+Modular addition & $5w+2$ & $8w+3$ & $13w+5$\\
+Modular subtraction & $7w$ & $11w+2$ & $18w+2$\\
+Exact $w$-by-$w$ unsigned product & $5w^2-2w$ & $6w^2-w$ & $11w^2-3w$\\\bottomrule
+\end{tabular}
+\end{minipage}\end{center}
+\begin{prop}[Arithmetic accounting]\label{prop:words}
+Table~\ref{tab:raw} gives the sizes of the raw word builders. A general modular product has an $O(w^2)$-gate construction of depth $O(w^2)$.
+\end{prop}
+\begin{proof}
+A full adder position requests two ANDs and three XORs. Omitting the final carry saves two ANDs and one XOR. Reduction adds $w$ selectors to a full subtraction. Modular addition performs a full $w$-bit sum and one reduction with $k=w+1$. Modular subtraction prepends a truncated subtraction. For the unsigned product, row $j$ consists of the bits $a_i\land b_j$ shifted by $j$. Their integer sum is $ab<2^{2w}$. The implementation uses $w^2$ ANDs and $w$ truncated $2w$-bit additions. These sums of counts yield the displayed entries.
+
+To reduce the exact product, scan its $2w$ bits from most significant to least. Maintain the residue $r$ of the prefix seen so far, initially zero. The next bit $d$ forms $2r+d<2q$ by a shift and concatenation. Lemma~\ref{lem:arith} restores the invariant in $O(w)$ gates. Serial composition proves both upper bounds.
+\end{proof}
+For division by a positive public constant $q$, save each comparison bit in the same scan. The prefix identity $v=qQ+r$ becomes $2v+d=q(2Q+b)+r'$ with $b=[2r+d\ge q]$. Thus the saved bits are precisely the quotient digits. Rounding with an indicated tie rule is implemented by comparing the final remainder or by adding a fixed offset before division. This also gives explicit fixed-width pack, compress and decompose operations once their specified boundary cases are selected.
+
+\section{Lattice-Based Cryptography}\label{sec:lattice}
+\subsection{Ring products and forward transforms}
+Write $R_q^{\pm}=\Z_q[T]/(T^N\mp1)$, with $R_q^+$ cyclic and $R_q^-$ negacyclic. The coefficient of degree $i$ in either product is
+\[
+ \sum_{j+k=i} a_j b_k \ \pm\!\!\sum_{j+k=i+N}a_j b_k\pmod q
+ \qquad (0\le j,k<N).
+\]
+This follows by reducing each monomial using $T^N=\pm1$. Applying Proposition~\ref{prop:words} termwise and summing by balanced modular additions gives size $O(N^2w^2)$ and depth $O(w^2+w\log(N+1))$. This elementary bound is useful when transform roots are unavailable.
+
+ML-KEM and ML-DSA use $R_q^-$ with $N=256$. Their forward transforms differ in how far a recursive factorization proceeds. We give a single construction for both. Put $M=N/s=2^p$, $p\ge1$, and take prime $q>2$ and $\zeta\in\F_q$ with $\zeta^M=-1$. For $k=0,\ldots,s-1$ define
+\[
+ F_k(U)=\sum_{j=0}^{M-1} f_{sj+k}U^j,\qquad
+ r_i=\zeta^{\,2\operatorname{rev}_p(i)+1}\quad(0\le i<M).
+\]
+The target is $\widehat f_{si+k}=F_k(r_i)$. For $s=2$ the two adjacent values specify the remainder $F_0(r_i)+T F_1(r_i)$ modulo $T^2-r_i$. For $s=1$ the output is scalar evaluation at each $r_i$.
+
+\meth{Construction} First canonicalize each input. At level $\ell=1,\ldots,p$ let $h=2^{\ell-1}$ and $r=N/2^\ell$. For block $u=0,\ldots,h-1$, set $\tau=\zeta^{\operatorname{rev}_p(h+u)}\bmod q$. For $0\le j<r$, update the entries at positions $2ru+j$ and $2ru+j+r$ simultaneously by
+\[
+ (a,b)\longmapsto (a+\tau b,\ a-\tau b)\pmod q.
+\]
+In the circuit, scan the bits of the positive canonical $\tau$ after its leading one, starting from $b$. Double the running residue and add $b$ for a one bit. After seeing a prefix with value $d$ the residue is $db\bmod q$, by induction.
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\node[box] (a) at (0,1) {$a$};
+\node[box] (b) at (0,-1) {$b$};
+\node[box] (t) at (3,-1) {Double and add\\$\tau b\bmod q$};
+\node[box] (p) at (7,1) {Add and reduce};
+\node[box] (m) at (7,-1) {Subtract and reduce};
+\node (po) at (10.5,1) {$(a+\tau b)\bmod q$};
+\node (mo) at (10.5,-1) {$(a-\tau b)\bmod q$};
+\draw[wire] (a)--(p);\draw[wire] (b)--(t);\draw[wire] (t)--(m);
+\draw[wire] (4.3,1)--(m.north west);
+\draw[wire,preaction={draw=white,line width=3pt,-}] (4.3,-1)--(p.south west);
+\fill[navy] (4.3,1) circle(1.6pt);\fill[navy] (4.3,-1) circle(1.6pt);
+\draw[wire] (p)--(po);\draw[wire] (m)--(mo);
+\end{tikzpicture}
+\captionof{figure}{A butterfly computes the constant product once. Dots mark fan-out. The two crossing lines are independent. With $q=5$, $\tau=2$ and $(a,b)=(4,3)$ the output is $(0,3)$.}
+\end{center}
+\begin{thm}[Transform semantics]\label{thm:ntt}
+The construction outputs the specified $F_k(r_i)$ in their indicated order. It uses $Np/2$ butterflies, has gate size $O(Npw^2)$ and output depth $O(pw^2)$.
+\end{thm}
+\begin{proof}
+Fix a stride class $k$. All pair distances are multiples of $s$, so work in its $M$ positions. At the start of level $\ell$, block $u$ contains the remainder of $F_k$ modulo
+\[
+ U^{M/h}-\zeta^{(2\operatorname{rev}_{\ell-1}(u)+1) M/h},
+ \qquad \operatorname{rev}_0(0)=0.
+\]
+Initially this is $U^M+1$ and the input already has smaller degree. The twist exponent is
+$(2\operatorname{rev}_{\ell-1}(u)+1)M/(2h)$, by reversing the leading one and the $\ell-1$ digits of $u$ within $p$ bits. Its square gives the constant of the parent modulus. Write the current remainder as $L+U^{M/(2h)}H$. Reduction modulo $U^{M/(2h)}-\tau$ and $U^{M/(2h)}+\tau$ gives $L+\tau H$ and $L-\tau H$. The two stored halves are these children. Their indices $2u,2u+1$ reverse to $\operatorname{rev}_{\ell-1}(u)$ and $\operatorname{rev}_{\ell-1}(u)+h$. The exponent increases by $M$ in the second child, giving the required minus sign. This proves the invariant. At the leaves it identifies the remainders modulo $U-r_i$.
+
+Each level updates $hr=N/2$ pairs. A constant product takes fewer than $2w$ modular additions, each of size and depth $O(w)$. Pairs on one level are disjoint, so the level depths add over $p$ levels. The input reductions cost $O(Nw)$ and depth $O(w)$, both absorbed in the bounds.
+\end{proof}
+The public tuples $(q,\zeta,s,p)$ are $(3329,17,2,7)$ and $(8380417,1753,1,8)$ respectively~\cite{f203,f204}. The code checks the root powers and uses the same loop orders as the standards. It also accepts arbitrary bit patterns by reducing the input. The canonical restriction gives the standard forward transforms.
+
+\subsection{Two exact ways to count a transform}
+Let $b(\tau)=\lfloor\log_2\tau\rfloor+\operatorname{wt}(\tau)-1$ and
+$J=\sum_{\ell=1}^p r_\ell\sum_{u=0}^{h_\ell-1}b(\tau_{\ell,u})$,
+with $h_\ell=2^{\ell-1}$, $r_\ell=N/2^\ell$. Write $g_0$ for the optimized size of a normalization template and $g(\tau)$ for that of a butterfly on two canonical words.
+\begin{prop}[Stage accounting]\label{prop:stages}
+Before simplification and after local sharing, respectively, the sizes are
+\begin{align}
+G_{\rm raw}&=8Nw+(13w+5)J+(31w+7)Np/2,\label{eq:rawNTT}\\
+G_{\rm local}&=Ng_0+\sum_{\ell=1}^p r_\ell\sum_{u=0}^{h_\ell-1}g(\tau_{\ell,u}).\label{eq:localNTT}
+\end{align}
+The second identity holds componentwise for $(A,X)$. It assumes fresh gate IDs per instance and forbids additional sharing across instances.
+\end{prop}
+\begin{proof}
+Normalization with input width $w$ costs $8w$. There is one doubling per trailing digit and one addition for each one after the leading digit. This gives $b(\tau)$. The final pair of modular operations costs $(13w+5)+(18w+2)$. Summing proves~\eqref{eq:rawNTT}. Each of the $r_\ell$ instances in a block copies the same gate list. Only input and output taps are aliased. The disjoint sets of allocated IDs therefore sum to~\eqref{eq:localNTT}. The depth is computed separately from actual arrival times on each input wire.
+\end{proof}
+
+\subsection{ML-KEM and ML-DSA public relations}
+In the following bounds the matrix has already been expanded, or its expansion is charged separately. If a scheme stores transform coordinates, their inverse mapping is explicit. At a split with child values $v_+,v_-$ the pair before the split is
+\[
+  a=(v_++v_-)/2,\qquad b=(v_+-v_-)/(2\tau)
+  \quad\text{in }\F_q.
+\]
+Both divisors are nonzero. Reversing the levels therefore inverts the transform at the same asymptotic cost. Modulo $T^2-r$, the product of two pairs $(a,b),(c,d)$ is $(ac+rbd,ad+bc)$. Modulo $T-r$, it is just scalar multiplication. These operations on remainders followed by the inverse give the ring product because taking each remainder commutes with multiplication and the forward transform is injective.
+
+\meth{ML-KEM (Kyber)} For a public key with expanded matrix $A\in(R_q^-)^{k\times k}$ and vector $t$, the public encryption arithmetic is
+\[
+ u=A^{\mathsf T}y+e_1,\qquad v=t^{\mathsf T}y+e_2+\mu .
+\]
+Here $y,e_1,e_2$ are computed from the indicated randomness and $\mu$ is the decompressed message polynomial~\cite{ky,f203}. For each product use the pair representation above. Accumulate by coefficientwise addition, invert the transforms, add the indicated offsets, then apply the prescribed compression widths and byte packing. For $0\le a<q$, compression to $d$ bits computes $\lfloor(2^d a+\lfloor q/2\rfloor)/q\rfloor\bmod 2^d$ since $q$ is odd. Use the quotient scan and keep its low $d$ digits. Decompression computes $\lfloor(qb+2^{d-1})/2^d\rfloor$.
+
+FIPS~203 K-PKE.Encrypt is Algorithm~14. An encapsulation graph additionally applies the key checks and the specified hash derivations to the public key and explicit coins. For centered binomial samples, count the ones in two fixed-size groups of bits and subtract the counts. For the public matrix, accept in-range candidates from the expansion stream as in Proposition~\ref{prop:unroll}. Wire the encoded ciphertext to the output ports. With expanded transform-domain key data and $d\le w$, the core above costs $O((k^2+k)Nw^2+(2k+1)Npw^2)$. There are $k$ transforms of $y$, $k+1$ inverses and $k^2+k$ polynomial products in transform coordinates. Compression fits in the first term. The ledger measures one forward transform \tagid{K} and a single synthetic butterfly \tagid{B} with $q=5$, $\tau=2$.
+
+\meth{ML-DSA (Dilithium)} In Algorithm~8 of FIPS~204~\cite{di,f204}, decode the signature $(\widetilde c,z,h)$ and public key $(\rho,t_1)$. Check lengths and the canonical hint encoding, including increasing indices within each polynomial, cumulative end positions and zero padding. Let $A$ be the expanded $k\times l$ matrix, $c$ the sparse challenge derived from $\widetilde c$ and $\mu$ the hash of the public-key digest and the formatted message. Compute
+\[
+ a=Az-c\,2^d t_1,\qquad w'_1=\operatorname{UseHint}(h,a).
+\]
+Acceptance conjoins successful decoding, $\|z\|_\infty<\gamma_1-\beta$ and equality of $\widetilde c$ to the prescribed hash of $\mu$ and the encoding of $w'_1$. The context and message framing must follow the selected external interface.
+
+For each canonical coefficient $a$, take its remainder $a_0$ modulo $2\gamma_2$ in $(-\gamma_2,\gamma_2]$ and set $a_1=(a-a_0)/(2\gamma_2)$. If $a-a_0=q-1$, replace $(a_1,a_0)$ by $(0,a_0-1)$. A zero hint returns $a_1$. A one hint adds one for $a_0>0$ and subtracts one otherwise, reducing the result modulo $(q-1)/(2\gamma_2)$. Comparisons, conditional subtraction and selection implement these cases, including the wrap at $q-1$. Bitwise equality and AND reduction implement digest equality. The decoded signed values of $z$ determine the norm test.
+
+Given the expanded matrix, the arithmetic and hint application cost $O((kl+k)Nw^2+(l+2k+1)Npw^2)$ by counting products, forward transforms of $z,c,2^dt_1$, and $k$ inverses. Include separately the hash calls, bounded challenge sampling, parsing and validity checks. The ledger measures the forward transform \tagid{A} and the synthetic residual \tagid{R} with $A=3$, $2^dt_1=2$ and $c=1-2b$ selected by a sign bit $b$. Neither the residual nor the NTT alone decides signature validity.
+
+\subsection{FN-DSA lineage, FrodoKEM and NTRU}
+\meth{Falcon verification} We use Falcon v1.2, Algorithm~16~\cite{fa}, as the reference for the FN-DSA row. This choice makes no assertion about byte-level compatibility with any other specification. Decode the nonce and signed vector $s_2$, form the public target $c$ by the specified hash-to-point procedure and compute $s_1=\operatorname{center}(c-s_2h)$ in the negacyclic ring. After successful decoding the acceptance test is
+\[
+ \sum_{j=0}^{N-1}\big(s_{1,j}^2+s_{2,j}^2\big)\le \lfloor\beta^2\rfloor .
+\]
+Retain the decoded integers of $s_2$ for this test. Residue arithmetic is used only in the product and subtraction. If each magnitude fits in $v$ bits, use $2v+\lceil\log_2(2N)\rceil$ accumulator bits. Each square is below $2^{2v}$, hence the sum fits. Exact squaring, tree addition and comparison cost $O(N(v^2+\log(N+1)))$ gates in addition to the ring product, parsing and hash-to-point. Row \tagid{F} uses one scalar $s_2=\operatorname{center}(x\bmod5)$, $c=1$, $h=2$ and threshold 2. For $x=1$ the magnitudes are $(1,1)$ and the predicate is true. For $x=2$ they are $(2,2)$ and it is false.
+
+\meth{FrodoKEM} The arithmetic is over $\Z_{2^w}$ with an unstructured $n\times n$ public matrix $A$ and $n\times\bar n$ matrix $B$. The public ciphertext calculation uses $B'=S'A+E'$ and $C=S'B+E''+\operatorname{Encode}(\mu)$ with $\bar n$ rows in $S'$~\cite{fr,fro}. Low $w$ bits of ordinary products and sums implement this modulus. There are $\bar n n^2+\bar n^2n$ scalar products, giving $O((\bar n n^2+\bar n^2n)w^2)$ gates. The message encoding uses shifts and grouping. Public expansion and coin-to-sample conversion are separate. Row \tagid{D} evaluates $a+3b\bmod 8$ with two truncated additions and a wired shift.
+
+\meth{NTRU} In the indicated submission~\cite{nr,nt}, the public ciphertext polynomial is $rh+\operatorname{Lift}(m)$ in $R_q^+$, with parameter-specific lift and serialization. The sum-zero representation supplies a missing coefficient by negating the sum of the others. HPS uses the message lift of the specified representatives. HRSS uses the lift via division by $T-1$ in the quotient by $1+T+\cdots+T^{N-1}$ over $\F_3$, followed by multiplication by $T-1$ on lifted coefficients. The division is a fixed linear transformation and can be implemented by its public matrix. The generic cyclic product and either lift fit an $O(N^2w^2)$ bound for the arithmetic. Row \tagid{N} fixes $h=1-T$, $N=3$, $q=4$ and isolates $rh$. Its coefficient $i$ is $r_i-r_{i-1\bmod N}$, using $N$ truncated subtractions.
+
+\begin{prop}[Lattice model guarantees]\label{prop:lattice}
+Rows \tagid{B,R,F,D,N,C1,C2,K,A} realize their stated maps on every binary input. They have the soundness, completeness and unique extension of Theorem~\ref{thm:graph}.
+\end{prop}
+\begin{proof}
+Theorem~\ref{thm:ntt} proves the four transforms and the butterfly update. For \tagid{R}, two modular additions give $3z$ and the selector chooses $2$ or $q-2$, exactly $2c$ modulo $q$. For \tagid{F}, testing $t\ge\lfloor q/2\rfloor+1$ chooses $q-t$ precisely when the centered lift is negative. The circuit compares the sum of two exact squares to the bound using the no-borrow bit. For \tagid{D}, shifting $b$ gives $2b$ modulo $8$. For \tagid{N}, wraparound gives the displayed differences. Lemma~\ref{lem:arith}, the product construction and Corollary~\ref{cor:comp} now apply. The scheme-level identities above use the same blocks, with the additional specified validity and sampling conditions.
+\end{proof}
+
+\section{Code-Based Cryptography}\label{sec:codes}
+\subsection{Classic McEliece}
+In the systematic public representation~\cite{mc}, $H=(I_r\mid T)$ is a binary parity-check matrix, $r=mt$ in the standard parameterization with extension degree $m$ and designated weight $t$. For an explicit vector $e\in\F_2^n$, encode the syndrome $c=He$. The checked graph also exposes the flag $\delta=[\operatorname{wt}(e)=t]$. Pin $\delta$ to one to restrict the map to the legal weight. This describes the public encoding operation on supplied vectors. The encapsulation procedure also generates the vector and derives the specified hash output.
+
+\begin{prop}[Binary linear map and weight]\label{prop:synd}
+For fixed $H$ with row weights $d_i$, independent balanced parity trees need exactly $\sum_i\max(d_i-1,0)$ XORs before sharing. A weight test can be added with $O(n\log(n+1))$ gates. Including the output interface, the construction takes $O(D_H+r+n\log(n+1))$ words and time for support lists, where $D_H=\sum_i d_i$. For systematic $H$, $r\le D_H$.
+\end{prop}
+\begin{proof}
+In row $i$, multiply by a fixed zero by omitting the term and by a fixed one by retaining $e_j$. Reducing the $d_i$ retained bits by XOR gives their sum in $\F_2$. Each binary reduction removes one term, and an empty row returns zero. Pairing at each level gives depth $\lceil\log_2\max(1,d_i)\rceil$. For the weight, start with a zero counter of width $k=\lceil\log_2(n+1)\rceil$ and add each bit as an unsigned integer. Every prefix sum is at most $n<2^k$. The final equality to $t$ conjoins $k$ signed taps. This proves the bound and the predicate. Construction from a dense array would also pay for scanning its $rn$ entries.
+\end{proof}
+Row \tagid{S} uses $n=5$, $t=2$ and row supports $\{0,2,3\}$ and $\{1,3,4\}$. For $e=(1,0,1,0,0)$ the syndrome is $(0,0)$ and the weight flag is one. For the zero vector the syndrome is unchanged and the flag is zero. Dropping the flag would identify the two cases at the output.
+
+\subsection{HQC and BIKE}
+Both examples use $\mathcal R_n=\F_2[T]/(T^n-1)$. In the HQC version studied~\cite{hq,ho}, the public encryption equations include
+\[
+ u=r_1+h r_2,\qquad
+ v=\operatorname{Encode}(m)+\operatorname{Truncate}(s r_2+e,\ell).
+\]
+Here $h,s$ are public, and $\ell$ is the codeword length. Truncation selects wires. A fixed binary generator matrix for the concatenated linear code implements the encoder by the row construction above. In BIKE v5.2~\cite{bi}, the first ciphertext component is $c_0=e_0+h e_1$ and the second masks the message using the specified hash of the error pair. Validity of the randomness, vector weights and the additional hashes belong to the surrounding encapsulation. The experiments isolate only $u$ and $c_0$.
+\begin{prop}[Cyclic layouts]\label{prop:cyc}
+For $y=a+hb$ in $\mathcal R_n$ and a fixed list of $d_h$ distinct support positions of $h$, the unshared layout uses $nd_h$ XORs and no ANDs. Its depth is $\lceil\log_2(d_h+1)\rceil$. With $h$ supplied on wires a dense layout takes $n^2$ ANDs and $n^2$ XORs. For the fixed all-ones factor, a layout of $2n-1$ XORs suffices.
+\end{prop}
+\begin{proof}
+Expand the polynomial and reduce exponents modulo $n$. The result at position $i$ is $a_i\oplus\bigoplus_j(h_j\land b_{i-j\bmod n})$. A support list leaves $d_h+1$ input bits for the parity. Free $h$ retains all $n$ conjunctions per output. For the all-ones polynomial the set of indices $i-j\bmod n$ is the entire ring for every $i$. Compute $\bigoplus_j b_j$ once in $n-1$ gates and combine it with each of the $n$ distinct $a_i$. The factored depth is $\lceil\log_2 n\rceil+1$.
+\end{proof}
+Rows \tagid{H,I} use $n=3$, $h=1+T$, so $y_i=a_i\oplus b_i\oplus b_{i-1\bmod3}$. Their formulas are identical because the selected maps coincide. The constants are synthetic and need not be distributed as valid public keys. With fixed supports the cost including ports is $O(n(1+d_h))$. Two such products and the code-encoder row cost bound the HQC arithmetic. Propositions~\ref{prop:synd} and~\ref{prop:cyc} prove the required mathematical identities for \tagid{S,H,I}. Applying Corollary~\ref{cor:comp} gives both directions of logical equivalence and uniqueness.
+
+\section{Hash-Based Cryptography}\label{sec:hash}
+\subsection{From an authentication path to a verification graph}
+SLH-DSA verification~\cite{f205,sp} parses the randomizer, FORS signature and hypertree signature. The message hash of the framed inputs supplies a FORS digest and tree and leaf indices. Each FORS tree reconstructs a leaf and follows its authentication path. The compressed roots give a FORS public value. At each hypertree layer the Winternitz one-time signature chains reconstruct a public value, which is compressed to a leaf. The authentication path leads to the next root. Valid lengths and equality of the final root with the public root are required. All calls include the prescribed seed and typed address when required by the specification.
+
+A digit of a Winternitz message or its checksum determines the initial chain position $a\in[0,W-1]$. For $j=0,\ldots,W-2$, compute the addressed step with index $j$ and use a selector to apply it exactly when $j\ge a$. Induction on $j$ shows that precisely the suffix from $a$ has been applied. At each authentication level the current index parity selects child order and a right shift yields the parent index. Induction on height then gives the specified root. This construction charges every potential chain computation, even for short suffixes.
+
+For $k_F$ FORS trees of height $a_F$, $d$ layers of height $h'$, and $l_W$ chains per layer, charge at most
+\[
+ k_F(1+a_F)+1+d\big(l_W(W-1)+1+h'\big)
+\]
+addressed calls for FORS and the hypertree, plus the initial message hash. This counts one leaf hash per FORS tree, one compression of all FORS roots, up to $l_W(W-1)$ steps, one public-value compression and $h'$ parents per layer. The costs of these calls differ because their input lengths differ. Add bit selectors, index updates, checksum arithmetic, parsing and the final comparison. Equivalently, with $P$ total permutations in the SHAKE calls, the permutation contribution is $O(PRb)$ for $R$ rounds and $b$ bits per lane. This construction concerns the SHAKE instantiations.
+
+\subsection{A complete SHAKE tree node}
+We implement the two-child function $H$ for SLH-DSA-SHAKE-128s/f. Set the public seed to 16 zero bytes. Use the 32-byte TREE address comprising eight big-endian words $(0,0,0,0,2,0,1,0)$, specifying height one and index zero. The input consists of $v$ free low bits of each child and a direction bit $d_0$. For \tagid{W}, $v=128$. For \tagid{T}, $v=1$ and the other 127 bits of each child are zero. Both have 128 output bits and use all 24 rounds.
+
+Exchange the children when $d_0=1$. The 80-byte input is the seed, the address and the ordered 16-byte children. Append the bytes \code{1f}, 54 zero bytes and \code{80} in hexadecimal, giving one 136-byte rate block. The capacity is 64 zero bytes. Within a byte, bit zero is least significant. Apply Keccak-f[1600] and take the first 16 output bytes~\cite{f202,f205}.
+\begin{center}
+\begin{tikzpicture}[font=\small]
+\node[box] (u) at (0,.65) {$u,v'\!$};
+\node[box] (d) at (0,-.65) {$d_0$};
+\node[box] (sel) at (2.3,0) {Order children};
+\node[box] (buf) at (5.8,0) {Rate and capacity};
+\node[box] (pre) at (5.8,1.3) {Seed, address, padding};
+\node[box] (f) at (9.2,0) {24 rounds};
+\node[box] (o) at (12,0) {128 taps};
+\draw[wire] (u)--(sel);\draw[wire] (d)--(sel);\draw[wire] (sel)--(buf);
+\draw[wire] (pre)--(buf);\draw[wire] (buf)--(f);\draw[wire] (f)--(o);
+\end{tikzpicture}
+\captionof{figure}{The direction bit changes the ordering before absorption. All state positions have fixed indices once the input length is chosen.}
+\end{center}
+Let $A_{x,y}$ be lane $(x,y)$, ordered by $z+64(x+5y)$ for bit $z$. Lane indices are modulo 5. The implementation of each round is
+\begin{align*}
+ C_x&=\bigoplus_{y=0}^4 A_{x,y},&
+ D_x&=C_{x-1}\oplus\operatorname{rot}(C_{x+1},1),\\
+ B_{y,2x+3y}&=\operatorname{rot}(A_{x,y}\oplus D_x,\rho_{x,y}),&
+ A'_{x,y}&=B_{x,y}\oplus\big(\neg B_{x+1,y}\land B_{x+2,y}\big).
+\end{align*}
+Finally XOR the round constant into $A'_{0,0}$. The rotation offsets and all constants appear in \code{sponge.py}.
+\begin{prop}[Node semantics and size]\label{prop:hash}
+The node circuit represents the stated $H$ on both domains. The raw graph requests $25Rb+2v$ ANDs and $75Rb+4v$ XORs, with depth at most $3+7R$. Its storage and construction are $O(Rb+v)$ in the word model of Section~\ref{sec:cost}.
+\end{prop}
+\begin{proof}
+The two bit selectors implement the required ordering. The appended bytes realize the SHAKE suffix and padding and fill exactly one block. The displayed equations are the column mixing, rotation, permutation and nonlinear step of the specified round. Rotation is a permutation of wire indices, and toggling by a constant is a sign change. By induction the state equals that of the permutation after each round. The requested output fits in the first squeeze, giving the stated map and, by Theorem~\ref{thm:graph}, its unique trace.
+
+Per bit position there are $5\cdot4$ column XORs, five for $D$, 25 for mixing and 25 for the nonlinear output. The latter also uses 25 ANDs. These stages have depths at most $3,1,1,2$. Child ordering requests $2v$ selectors. Adding the contributions gives the result. In particular $R=24,b=64,v=128$ gives 154,368 raw gates.
+\end{proof}
+
+\section{Other Post-Quantum Families}\label{sec:uov}
+\subsection{Multivariate signatures over a binary extension field}
+For UOV~\cite{uo,kp}, take a public tuple of quadratic polynomials on $n$ variables over $\F_{2^m}$. On a decoded vector $s$ and salt, check
+\[
+ P_j(s)=\sum_{1\le a\le b\le n} p_{j,a,b}s_a s_b
+   = \operatorname{Hash}(\mu\parallel\mathrm{salt})_j,\qquad 1\le j\le r .
+\]
+Use the indicated byte conversion and any required public key expansion. The ledger isolates one coordinate with fixed coefficients. Use a polynomial basis modulo a monic irreducible $P(Z)$ of degree $m$.
+\begin{lem}[Field product]\label{lem:field}
+Carryless multiplication followed by descending elimination computes the field product. With $\nu$ non-leading nonzero terms in $P$, the raw builder requests $m^2$ ANDs and $m^2+(m-1)\nu$ XORs.
+\end{lem}
+\begin{proof}
+Form each partial product bitwise and XOR it into position $i+j$. This gives the coefficients of the product in $\F_2[Z]$. In descending degrees $t=2m-2,\ldots,m$, if the current high coefficient is $u$, XOR $u$ into the lower positions indicated by $Z^{t-m}P$. Discard position $t$. This equals adding $uZ^{t-m}P$ and preserves the residue. Descending order ensures discarded positions are never read again. The remaining low $m$ bits are the unique remainder. There is one AND and one XOR per bit pair, and $\nu$ XORs for each eliminated position.
+\end{proof}
+For \tagid{Q}, $P=Z^4+Z+1$ and the coordinate is $ab+a^2+Zb^2$. The modulus has no binary root and leaves remainder 1 modulo the only irreducible binary quadratic $Z^2+Z+1$, so it is irreducible. The integer 2 in the listing encodes $Z$. Four products and two XORs per output bit give $4(16+16+6)+8=160$ raw gates. Applying the lemma and Theorem~\ref{thm:graph} proves the graph exact. More generally, $r$ dense coordinates cost $O(rn^2m^2)$ gates plus hashing, decoding and expansion. Computing monomials once removes repeated variable products across coordinates. Squaring is linear over $\F_2$ since $(a+b)^2=a^2+b^2$ and can also be wired as a fixed XOR network.
+
+\section{Boolean Variable and Clause Complexity}\label{sec:cost}
+\subsection{Exact conversion costs}
+\begin{thm}[Size of the emitted graph]\label{thm:cost}
+For the compiler of Section~\ref{sec:frame}, define $V_0,V_a,V,C,L$ as original, auxiliary and total variable counts, clause count and total literal occurrences. Then
+\begin{align*}
+  V_0&=i+o,&V_a&=1+A+X,& V&=V_0+V_a,\\
+  C&=1+3A+4X+2o,& L&=1+7A+12X+4o .
+\end{align*}
+The depth of a wire $z$ is zero for a constant or input, and $1+\max(d(|a|),d(|b|))$ for an allocated gate. The computational depth is $\max_j d(|t_j|)$, with maximum zero for no outputs.
+\end{thm}
+\begin{proof}
+The constant contributes one variable, one clause and one literal. The AND definition has widths $(3,2,2)$ and the XOR definition has widths $(3,3,3,3)$. Each fresh output has two binary copy clauses. The constructor keeps occurrences even when two literals coincide. Topological induction shows that the recurrence counts the longest path ending at $z$. Complementation adds no level. Summing the contributions proves the identities.
+\end{proof}
+One more unit pins an acceptance flag, adding one clause and one literal. Pinning $b$ interface bits similarly adds $b$ of each without creating variables. If an output tap is exposed under its existing signed ID, the two copy clauses and the extra variable disappear. That convention requires a map from named outputs to signed IDs and may alias several ports. Our ledger keeps distinct ports for a uniform comparison.
+
+For this compiler $3G+2o+1\le C\le4G+2o+1$ and $7G+4o+1\le L\le12G+4o+1$. More precisely $C=1+3G+X+2o$ and $L=1+7G+5X+4o$. Trading an AND for an XOR at fixed $G$ adds one clause and five literals. These are representation-specific bounds. A constant graph can have many allocated gates if simplification is disabled.
+\subsection{Construction time, storage and measurement units}
+\begin{prop}[Resource bounds]\label{prop:resource}
+Given a numbered DAG with $i$ explicit input records, $G$ gates and $o$ output taps, building and storing its explicit DAG and CNF takes $\Theta(1+i+G+o)$ word operations and words in a random-access model. Clause emission alone takes $\Theta(1+G+o)$ word operations. A fixed-width array of signed literal IDs uses $O(L\log(V+2))$ bits plus clause delimiters and header.
+\end{prop}
+\begin{proof}
+An index or depth fits into $O(\log(V+2))$ bits. Each gate and port takes a bounded number of such words and emits a positive constant number of bounded-width clauses. Reading the explicit input records and writing these objects gives matching lower bounds for this layout. The literal bound follows from the size of a signed index. For streaming clauses from a numbered circuit, each block can be discarded as soon as it is written.
+\end{proof}
+The exact ASCII length is the header and optional comment length plus
+\[
+ \sum_{\text{literal occurrences }t}\!
+ \big(1+\lfloor\log_{10}|t|\rfloor+\mathbf{1}_{t<0}+1\big)+2C .
+\]
+The last one in the summand is a space. Each line ends in a zero and a newline. Byte output costs at least its own length. The CSV audit measures uncompressed text, independent of compression or disk block size.
+
+If $J_g$ gates are \emph{requested}, local folding takes $O(J_g+i+o)$ word operations for a straight-line list. Hash-based sharing has this expected time under constant expected dictionary lookup. A balanced dictionary gives $O(J_g\log(2+G)+i+o)$ worst-case time. Bounds for the generated word operations refer to raw circuit construction with public constants available, or expected time with local sharing. Bit-serial public modular exponentiation with $O(p)$ exponent bits and $O(w^2)$ product cost per digit also fits the NTT bound over all twist values. Python object overhead, compression, vector checking and solver runtime are separate costs.
+
+For the NTT, the emitter retains $O(Nw+w^2)$ wires and template records at once for a fixed number of test columns, excluding the output. The full formula on disk has size proportional to its emitted length. The subsequent verification pass stores one column per ID. For $b$ test cases and machine word width $W_{\rm cpu}$, its column array needs $O(V\lceil b/W_{\rm cpu}\rceil)$ words. Exhaustive checking can therefore be exponential in $i$ even for a compact graph.
+
+\subsection{Lower bounds and the role of shared quantities}
+\begin{lem}[Essential inputs]\label{lem:dep}
+A single output depending essentially on $m\ge1$ input bits requires at least $m-1$ binary gates in its ancestor graph and depth at least $\lceil\log_2 m\rceil$.
+\end{lem}
+\begin{proof}
+If $g$ gates feed that output, their graph including its essential inputs is connected when edge directions are ignored. It has at least $g+m$ vertices and at most $2g$ edges. Connectivity implies $2g\ge g+m-1$. Induction on depth gives at most $2^d$ input ancestors at depth $d$.
+\end{proof}
+\begin{thm}[A tight multi-output bound]\label{thm:tight}
+For $n\ge1$ and $y_i=a_i\oplus\bigoplus_{j=0}^{n-1} b_j$, with all $2n$ inputs independent, the minimum binary gate count is $2n-1$ even with complemented wires and unrestricted sharing. If $n$ is a power of two the factored layout also achieves minimum depth.
+\end{thm}
+\begin{proof}
+Each output depends on $n+1$ bits and so must tap a gate. No pair of outputs agree or are complements as functions, since changing just $a_i$ changes only $y_i$. Pick the earliest output gate in topological order. Its ancestors, including itself, contain at least $n$ gates by Lemma~\ref{lem:dep}. Each of the remaining $n-1$ output gates is later and contributes one distinct gate. Proposition~\ref{prop:cyc} attains the sum. For $n=2^j$, depth is at least $\lceil\log_2(n+1)\rceil=j+1$ and the construction attains it.
+\end{proof}
+This special fixed polynomial has period one. More generally, a nonempty support invariant under a cyclic shift by $t\mid n$ has at most $t$ distinct rotated parities. Computing one for each class modulo $t$ and adding each $a_i$ gives an upper bound $t(d_h-1)+n$. Indeed the index sets for $i$ and $i+t$ coincide. No optimality claim is made for this general bound.
+
+\begin{prop}[Parity without auxiliary bits]\label{prop:parity}
+For $k\ge1$, the graph $y=\bigoplus_{j=1}^k x_j$ needs exactly $2^k$ clauses and $(k+1)2^k$ literal occurrences at minimum if only $x,y$ may occur. Our tree with auxiliaries uses $k-1$ gates, $4k-1$ clauses and $12k-7$ literals.
+\end{prop}
+\begin{proof}
+A non-tautological clause omitting a bit can be falsified while leaving that bit free. One extension has even total parity and is valid, so such a clause cannot occur in an exact graph. Each remaining clause excludes at most one full row. There are $2^k$ invalid rows. One clause of width $k+1$ excluding each odd row attains both minima. With auxiliaries, pair terms until only one remains and apply Theorem~\ref{thm:cost} with $X=k-1$, $A=0$, $o=1$. The tree and a serial chain have the same size and depths $\lceil\log_2 k\rceil$ and $k-1$, respectively.
+\end{proof}
+
+\section{Experimental Results}\label{sec:experiments}
+\subsection{Checking the clauses independently of forward simulation}
+The measurements are deterministic structural counts. The primary experiment builds 11 public models in three modes, writes each CNF and reads it back. Small domains include every packed input, including noncanonical arithmetic words. The NTT experiment adds four graphs and evaluates their outputs twice, first by their signed gate lists and again from the serialized clauses. These checks use direct evaluation of $F_k(r_i)$ as their oracle. No SAT solver is required.
+
+\meth{Verification algorithm} Process the clauses in the order in which they appear. For each new ID $z$ the next block consists of the clauses whose largest absolute index is $z$. Columns hold sets of test cases as bit masks. With $\mathcal T$ the set of selected cases, run the following steps.
+\begin{enumerate}
+\item Initialize the true column to $\mathcal T$. Populate each input column from the supplied words. Verify the header and unit.
+\item Start with two sets $S_0=S_1=\mathcal T$. For each clause in the block and each $b\in\{0,1\}$, intersect $S_b$ with the cases satisfying that clause when $z=b$ and earlier IDs have their recorded values.
+\item Require $S_0\mathbin{\triangle} S_1=\mathcal T$. Store $S_1$ as the new column. Count clauses and literal occurrences while reading.
+\item Check the counts and compare every output column to the independently computed result.
+\end{enumerate}
+\begin{lem}[Meaning of the executable check]\label{lem:check}
+For an ordered file accepted by this procedure, each tested input has exactly one assignment of the remaining variables, and its output is the reference value.
+\end{lem}
+\begin{proof}
+For each case, symmetric difference means exactly one value of $z$ satisfies the entire block. No earlier block mentions $z$. Induction therefore extends each prefix uniquely. Conversely, any model must respect the same forced values at successive prefixes. The final check identifies all output bits. The argument is confined to the selected cases and the block format of the compiler.
+\end{proof}
+The small family rows cover 640 input cases per mode. The controls add $2^6+2^{12}=4,160$. Thus 12 ledger rows have exhaustive coverage of 4,800 model--input pairs, counting a model once across modes. In particular, the HQC and BIKE rows deliberately test the same arithmetic under two labels. The remaining rows cover 17 vectors. For each large NTT we use zero, a unit coefficient in position one, all words maximal and $f_j=(j^2+17j+3)\bmod2^w$. The full-width node uses nine boundary and deterministic mixed patterns. Its oracle constructs the address from integers and calls \code{hashlib.shake_256}. These vectors are checks of implementation consistency. They do not exhaust the large domains.
+
+\subsection{Where the forward-transform costs arise}
+Table~\ref{tab:stages} decomposes the transforms after local simplification. Counts in the total row agree with those obtained by assigning fresh IDs to every gate. The independent byte audit of the decompressed DIMACS files gives 112,076,951 and 526,184,065 bytes. The audit records the exact SHA-256 digest of each ASCII stream in \code{data/ntt_audit.csv}.
+\begin{center}\begin{minipage}{\linewidth}\centering\small
+\captionof{table}{Forward transform sizes. $J_\ell$ counts modular additions for twiddle multiplication only. Raw sizes are derived by~\eqref{eq:rawNTT}. Local sizes are independently summed by~\eqref{eq:localNTT}.}\label{tab:stages}
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+ & \multicolumn{3}{c}{ML-KEM} & \multicolumn{3}{c}{ML-DSA}\\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}Level & $J_\ell$ & Raw & Local & $J_\ell$ & Raw & Local \\
+\midrule
+Inputs & 0 & 24,576 & 16,384 & 0 & 47,104 & 31,488 \\
+1 & 1,792 & 337,024 & 175,616 & 3,840 & 1,259,520 & 648,704 \\
+2 & 1,984 & 367,936 & 191,424 & 4,224 & 1,376,256 & 755,072 \\
+3 & 1,824 & 342,176 & 181,664 & 4,320 & 1,405,440 & 762,944 \\
+4 & 1,856 & 347,328 & 186,624 & 3,984 & 1,303,296 & 696,112 \\
+5 & 1,864 & 348,616 & 185,656 & 4,072 & 1,330,048 & 714,264 \\
+6 & 1,856 & 347,328 & 184,404 & 3,968 & 1,298,432 & 695,616 \\
+7 & 1,898 & 354,090 & 188,852 & 4,074 & 1,330,656 & 718,504 \\
+8 & --- & --- & --- & 4,044 & 1,321,536 & 711,707 \\
+\midrule
+Total & 13,074 & 2,469,074 & 1,310,624 & 32,526 & 10,672,288 & 5,734,411 \\
+\bottomrule
+\end{tabular}\end{minipage}\end{center}
+
+The 256 coefficient reductions cost 16,384 gates for ML-KEM and 31,488 for ML-DSA. If canonical residues are guaranteed by the caller, deleting these normalization blocks preserves results on that domain. Without any other changes the two sizes become 1,294,240 and 5,702,923 gates. These differences are deductions from the stage counts. They exclude the cost of enforcing a range requirement on arbitrary input bits.
+
+\subsection{Folding and sharing}
+Raw mode issues every gate. Fold mode applies constant, complement and identity rules, for example $a\oplus a=0$, $a\land\neg a=0$ and $a\oplus1=\neg a$. Share mode also reuses a prior gate with the same operation and the same sorted pair of signed inputs. Each rule is a two-valued identity and each cache hit evaluates the same commutative operation. Induction over requests shows that all three modes preserve the interface function. They need not retain the same internal variables.
+\begin{center}\begin{minipage}{\linewidth}\centering\small
+\captionof{table}{Three builds of each family component. The interval of free child bits is per child. H and I have identical counts. All numbers are measured.}\label{tab:variants}
+\begin{tabular}{@{}llrrrrrr@{}}\toprule
+ & & \multicolumn{3}{c}{Boolean gates} & \multicolumn{3}{c}{CNF clauses}\\\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+ID & Model & Raw & Fold & Share & Raw & Fold & Share \\
+\midrule
+\tagid{B} & ML-KEM & 192 & 88 & 86 & 708 & 334 & 327 \\
+\tagid{R} & ML-DSA & 177 & 70 & 69 & 648 & 262 & 258 \\
+\tagid{F} & Falcon & 441 & 155 & 131 & 1,590 & 556 & 473 \\
+\tagid{D} & FrodoKEM & 24 & 13 & 13 & 95 & 55 & 55 \\
+\tagid{N} & NTRU & 21 & 15 & 15 & 91 & 70 & 70 \\
+\tagid{S} & McEliece & 67 & 22 & 22 & 252 & 86 & 86 \\
+\tagid{H, I} & HQC / BIKE & 6 & 6 & 6 & 31 & 31 & 31 \\
+\tagid{T} & SLH-DSA, 1 bit & 153,606 & 138,526 & 138,062 & 576,279 & 519,255 & 517,482 \\
+\tagid{W} & SLH-DSA, 128 bits & 154,368 & 151,616 & 151,360 & 579,073 & 568,065 & 567,169 \\
+\tagid{Q} & UOV & 160 & 94 & 72 & 585 & 345 & 269 \\
+\bottomrule
+\end{tabular}\end{minipage}\end{center}
+
+For a swap, both selectors use $u\oplus v$ and $d_0\land(u\oplus v)$. One shared copy of each saves two gates per free bit. At $v=128$ this accounts for the observed fold-to-share reduction of 256 gates. With only one free bit per child, much more of the initial permutation is constant, but later mixing still produces 138,062 allocated gates. The reference count includes all computed state bits, even when the final squeeze exposes only a subset.
+
+\section{Comparative Analysis}\label{sec:compare}
+\subsection{A linear map can have a quadratic implementation}
+The width of a public arithmetic operation alone is a poor predictor of its Boolean cost. A coefficient of an arbitrary binary cyclic factor needs a conjunction when supplied on an input wire. A fixed zero needs no gate. A fixed one selects a shifted bit. A periodic support permits an additional reuse of entire parities. Figure~\ref{fig:growth} plots the three direct layouts. The exact counts below it include the factored all-ones layout.
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}\begin{axis}[width=10.8cm,height=5.8cm,grid=major,grid style={gray!15},tick label style={font=\small},legend style={font=\small,draw=none,fill=white},legend pos=north west,xmode=log,ymode=log,log basis x=2,log basis y=2,xtick={4,8,16,32,64},xticklabels={4,8,16,32,64},xlabel={Cyclic ring length $n$},ylabel={Boolean gates}]
+\addplot+[blue!70!black,mark=square*] coordinates {(4,32) (8,128) (16,512) (32,2048) (64,8192)};
+\addlegendentry{variable taps}
+\addplot+[orange!80!black,mark=triangle*] coordinates {(4,16) (8,64) (16,256) (32,1024) (64,4096)};
+\addlegendentry{dense fixed}
+\addplot+[teal!80!black,mark=*] coordinates {(4,8) (8,16) (16,32) (32,64) (64,128)};
+\addlegendentry{two taps}
+\end{axis}\end{tikzpicture}
+\captionof{figure}{Gate counts for three direct cyclic layouts on logarithmic axes. The direct dense fixed case uses the all-ones factor. The factored counts lie within one gate of the two-tap curve.}\label{fig:growth}
+\end{minipage}\end{center}
+\begin{center}\begin{minipage}{\linewidth}\centering\small
+\captionof{table}{Cyclic arithmetic at length 64, using the same port convention.}\label{tab:cyc}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+Layout & $V_0$ & $V_a$ & $V$ & $C$ & $L$ & $G$ & $D$ \\
+\midrule
+Two taps & 192 & 129 & 321 & 641 & 1,793 & 128 & 2 \\
+Dense fixed & 192 & 4,097 & 4,289 & 16,513 & 49,409 & 4,096 & 7 \\
+Dense factored & 192 & 128 & 320 & 637 & 1,781 & 127 & 7 \\
+Variable taps & 256 & 8,193 & 8,449 & 28,801 & 78,081 & 8,192 & 8 \\
+\bottomrule
+\end{tabular}\end{minipage}\end{center}
+
+At $n=64$, the direct and factored all-ones graphs have identical depth 7. The factored graph saves 3,969 gates and 15,876 clauses. It attains the gate and depth minima of Theorem~\ref{thm:tight}. The two-tap layout has comparable size but depth 2 and computes a different function. The dense variable layout has $n$ more inputs than either fixed layout. The experiment therefore separates the benefit of changing the interface from that of reorganizing an unchanged map.
+
+\subsection{Width, auxiliaries and depth}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\begin{tikzpicture}\begin{axis}[width=10.8cm,height=5.8cm,grid=major,grid style={gray!15},tick label style={font=\small},legend style={font=\small,draw=none,fill=white},legend pos=north west,ymode=log,log basis y=2,xtick={1,2,4,6,8,10,12},xlabel={Input bits $k$},ylabel={CNF clauses}]
+\addplot+[orange!80!black,mark=triangle*] coordinates {(1,2) (2,4) (3,8) (4,16) (5,32) (6,64) (7,128) (8,256) (9,512) (10,1024) (11,2048) (12,4096)};
+\addlegendentry{Flat parity graph}
+\addplot+[blue!65!black,mark=*] coordinates {(1,3) (2,7) (3,11) (4,15) (5,19) (6,23) (7,27) (8,31) (9,35) (10,39) (11,43) (12,47)};
+\addlegendentry{Definitional XOR tree}
+\end{axis}\end{tikzpicture}
+\captionof{figure}{Clause counts for the graph of a parity bit. Vertical axis logarithmic. The two circuits of different depth coincide on the lower curve for $k\ge4$.}\label{fig:parity}
+\end{minipage}\end{center}
+
+For the specified graph convention, $4k-1<2^k$ first holds at $k=4$ and remains true thereafter by doubling the exponential term. The corresponding literal count first drops below the direct count at $k=3$. At $k=12$ the flat CNF has 4,096 clauses. The definitional graph has 47, with depths 11 and 4 for the serial and balanced circuits. The program constructs the flat clauses through $k=12$ and checks all interface assignments through $k=6$. Proposition~\ref{prop:parity} establishes the general formulas.
+
+A word-level arithmetic circuit can treat a ring multiplication as one node. Its Boolean implementation must account for partial products, carries or field reductions. Bit-blasting determines those gates. Tseitin translation then prices the retained gates and connections. Algebraic simplification before bit-blasting can exploit identities, such as repeated cyclic parities, that local syntactic sharing alone need not recognize. These operations belong to different stages of the construction.
+
+\subsection{How to read the consolidated comparison}
+Table~\ref{tab:ledger} uses a common interface for every row. $G$ includes all retained gates, $D$ is the longest path to an observed output, and $L$ counts repeated occurrences. The final columns give an asymptotic upper bound for word time and stored space, a semantic proof and a source entry point. Domain size, operation and fixed parameters differ between schemes. The data support comparisons of arithmetic layouts under these conditions and do not rank schemes by security, solver difficulty or full protocol cost.
+\begin{landscape}
+\thispagestyle{empty}
+\noindent\strap{RESULTS\hfill COMMON INPUT AND OUTPUT CONVENTION\quad / \quad \thepage}
+\par\noindent{\color{teal}\rule{\linewidth}{.85pt}}
+{\sffamily\bfseries\Large\color{navy} Consolidated structural costs\par}
+\captionof{table}{Exact graph counts by model. The proof and source columns are links.}\label{tab:ledger}
+\begingroup\centering\setlength{\tabcolsep}{3.5pt}
+\fontsize{8.3}{10.2}\selectfont
+\begin{tabular*}{\linewidth}{@{\extracolsep{\fill}}lllrrrrrrrcll@{}}\toprule
+ID & Algorithm & Operation / parameters & $V_0$ & $V_a$ & $V$ & $C$ & $L$ & $G$ & $D$ & Time, space $O(\cdot)$ & Proof & Function \\
+\midrule
+\tagid{B} & ML-KEM & \shortstack[l]{Modular butterfly\\[-1pt]\textcolor{slate}{$q=5,\ \tau=2$}} & 12 & 87 & 99 & 327 & 907 & 86 & 18 & $w$ & \ref{prop:lattice} & \hyperref[src:models]{\code{butterfly}} \\
+\addlinespace[3pt]
+\tagid{R} & ML-DSA & \shortstack[l]{Residual\\[-1pt]\textcolor{slate}{$q=5,\ A=3,\ d=t_1=1$}} & 7 & 70 & 77 & 258 & 716 & 69 & 26 & $w$ & \ref{prop:lattice} & \hyperref[src:models]{\code{residual}} \\
+\addlinespace[3pt]
+\tagid{F} & FN-DSA / Falcon & \shortstack[l]{Centered norm\\[-1pt]\textcolor{slate}{$q=5,\ h=2,\ c=1,\ B=2$}} & 4 & 132 & 136 & 473 & 1,307 & 131 & 37 & $w^2$ & \ref{prop:lattice} & \hyperref[src:models]{\code{falcon}} \\
+\addlinespace[3pt]
+\tagid{D} & FrodoKEM & \shortstack[l]{Matrix dot product\\[-1pt]\textcolor{slate}{$w=3,\ (1,3)$}} & 9 & 14 & 23 & 55 & 149 & 13 & 5 & $w$ & \ref{prop:lattice} & \hyperref[src:models]{\code{frodo}} \\
+\addlinespace[3pt]
+\tagid{N} & NTRU & \shortstack[l]{Cyclic difference\\[-1pt]\textcolor{slate}{$N=3,\ w=2,\ h=1-T$}} & 12 & 16 & 28 & 70 & 190 & 15 & 3 & $Nw$ & \ref{prop:lattice} & \hyperref[src:models]{\code{ntru}} \\
+\addlinespace[3pt]
+\tagid{S} & Classic McEliece & \shortstack[l]{Syndrome and weight\\[-1pt]\textcolor{slate}{$r=2,\ n=5,\ t=2$}} & 8 & 23 & 31 & 86 & 232 & 22 & 7 & $D_H+n\log(n+1)$ & \ref{prop:synd} & \hyperref[src:models]{\code{syndrome}} \\
+\addlinespace[3pt]
+\tagid{H} & HQC & \shortstack[l]{First component $u$\\[-1pt]\textcolor{slate}{$n=3,\ h=1+T$}} & 9 & 7 & 16 & 31 & 85 & 6 & 2 & $n(1+d_h)$ & \ref{prop:cyc} & \hyperref[src:models]{\code{cyclic}} \\
+\addlinespace[3pt]
+\tagid{I} & BIKE & \shortstack[l]{First component $c_0$\\[-1pt]\textcolor{slate}{$n=3,\ h=1+T$}} & 9 & 7 & 16 & 31 & 85 & 6 & 2 & $n(1+d_h)$ & \ref{prop:cyc} & \hyperref[src:models]{\code{cyclic}} \\
+\addlinespace[3pt]
+\tagid{T} & SLH-DSA & \shortstack[l]{SHAKE node\\[-1pt]\textcolor{slate}{$v=1,\ R=24,\ b=64$}} & 131 & 138,063 & 138,194 & 517,482 & 1,482,142 & 138,062 & 159 & $Rb$ & \ref{prop:hash} & \hyperref[src:sponge]{\code{tree_node}} \\
+\addlinespace[3pt]
+\tagid{W} & SLH-DSA & \shortstack[l]{SHAKE node\\[-1pt]\textcolor{slate}{$v=128,\ R=24,\ b=64$}} & 385 & 151,361 & 151,746 & 567,169 & 1,624,193 & 151,360 & 168 & $Rb$ & \ref{prop:hash} & \hyperref[src:sponge]{\code{tree_node}} \\
+\addlinespace[3pt]
+\tagid{Q} & UOV & \shortstack[l]{Quadratic coordinate\\[-1pt]\textcolor{slate}{$m=4,\ n=2,\ r=1$}} & 12 & 73 & 85 & 269 & 741 & 72 & 7 & $m^2$ & \ref{lem:field} & \hyperref[src:models]{\code{quadratic}} \\
+\addlinespace[3pt]
+\tagid{C1} & NTT control & \shortstack[l]{Forward NTT\\[-1pt]\textcolor{slate}{$(2,5,2,1)$}} & 12 & 87 & 99 & 327 & 907 & 86 & 18 & $Npw^2$ & \ref{thm:ntt} & \hyperref[src:ntt]{\code{transform}} \\
+\addlinespace[3pt]
+\tagid{C2} & NTT control & \shortstack[l]{Forward NTT\\[-1pt]\textcolor{slate}{$(4,5,2,2)$}} & 24 & 173 & 197 & 653 & 1,813 & 172 & 18 & $Npw^2$ & \ref{thm:ntt} & \hyperref[src:ntt]{\code{transform}} \\
+\addlinespace[3pt]
+\tagid{K} & ML-KEM & \shortstack[l]{Forward NTT\\[-1pt]\textcolor{slate}{$(256,3329,17,2)$}} & 6,144 & 1,310,625 & 1,316,769 & 4,776,505 & 13,379,097 & 1,310,624 & 2,716 & $Npw^2$ & \ref{thm:ntt} & \hyperref[src:ntt]{\code{transform}} \\
+\addlinespace[3pt]
+\tagid{A} & ML-DSA & \shortstack[l]{Forward NTT\\[-1pt]\textcolor{slate}{$(256,8380417,1753,1)$}} & 11,776 & 5,734,412 & 5,746,188 & 20,832,440 & 58,251,580 & 5,734,411 & 11,103 & $Npw^2$ & \ref{thm:ntt} & \hyperref[src:ntt]{\code{transform}} \\
+\addlinespace[3pt]
+\bottomrule
+\end{tabular*}\par\endgroup
+\smallskip
+{\footnotesize
+\textbf{Notation.} $V_0$ counts original input and output bits, $V_a=1+G$ counts auxiliary bits, $V$ is total variables, $C$ clauses, $L$ occurrences, $G$ allocated gates and $D$ output depth. The last four parameter tuples are $(N,q,\zeta,s)$, with $p=\log_2(N/s)$. The two SHAKE rows include a direction bit.\\
+\textbf{Guarantees.} For every row the indicated semantic result combines with Theorems~\ref{thm:graph} and~\ref{thm:cost} for soundness, completeness, unique extension, equisatisfiability and exact counts. Resource bounds use Proposition~\ref{prop:resource} and the dictionary assumptions in Section~\ref{sec:cost}. W, K and A have vector coverage. The remaining rows have exhaustive coverage.}
+\end{landscape}
+
+\section{Conclusions}
+Encoding costs depend on which data remain variable and how arithmetic is decomposed. All fifteen computations have the same exact conversion law, but their dominant costs differ. Constant modular multiplications dominate the two forward transforms. A fixed seed simplifies the early rounds of a tree node, while most of the permutation remains. In the all-ones cyclic example, factoring a common parity achieves a provable optimum with a linear number of gates.
+
+A uniquely determined trace guarantees correct projection under any interface restriction. It gives no efficient method for finding inputs consistent with an output. Exhaustive controls, vector tests and the machine-checked trace theorem address different parts of the correctness argument. The study does not supply an end-to-end conformance test, a complete cost for an entire scheme, or a lower bound for general modular arithmetic. A useful next comparison would keep the present interfaces fixed while replacing ripple arithmetic with other reduction and carry networks.
+
+\phantomsection\addcontentsline{toc}{section}{References}
+{\small
+\begin{thebibliography}{99}
+\setlength{\itemsep}{2.8pt}\setlength{\parsep}{0pt}
+\bibitem{tse} G. S. Tseitin. \href{https://doi.org/10.1007/978-3-642-81955-1_28}{\emph{On the Complexity of Derivation in Propositional Calculus}}. Automation of Reasoning, 466--483 (English reprint), 1983.
+\bibitem{pg} David A. Plaisted and Steven Greenbaum. \href{https://doi.org/10.1016/S0747-7171(86)80028-1}{\emph{A Structure-Preserving Clause Form Translation}}. Journal of Symbolic Computation 2(3), 293--304, 1986.
+\bibitem{boo} Robert Brummayer and Armin Biere. \href{https://doi.org/10.1007/978-3-642-00768-2_16}{\emph{Boolector: An Efficient SMT Solver for Bit-Vectors and Arrays}}. TACAS, LNCS 5505, 174--177, 2009.
+\bibitem{bv} Henrik Böving et al. \href{https://doi.org/10.1145/3763167}{\emph{Interactive Bitvector Reasoning using Verified Bit-Blasting}}. Proceedings of the ACM on Programming Languages 9, OOPSLA2, article 389, 2025.
+\bibitem{par} Gregory Emdin et al. \href{https://arxiv.org/abs/2203.01082}{\emph{CNF Encodings of Parity}}. arXiv:2203.01082, 2022.
+\bibitem{sdp} Carl Berton, Sami Cherif and Claire Delaplace. \href{https://doi.org/10.1007/978-3-032-26204-2_12}{\emph{SAT-Based Syndrome Decoding and Low-Weight Codewords}}. Formal Methods, LNCS 16556, 220--239, 2026.
+\bibitem{pqp} Guru-Vamsi Policharla et al. \href{https://eprint.iacr.org/2023/414}{\emph{Post-Quantum Privacy Pass via Post-Quantum Anonymous Credentials}}. Cryptology ePrint Archive, paper 2023/414, 2023.
+\bibitem{vntt} Vincent Hwang et al. \href{https://doi.org/10.46586/tches.v2022.i4.718-750}{\emph{Verified NTT Multiplications for NISTPQC KEM Lattice Finalists: Kyber, SABER, and NTRU}}. IACR Transactions on Cryptographic Hardware and Embedded Systems 2022(4), 718--750, 2022.
+\bibitem{f203} NIST. \href{https://doi.org/10.6028/NIST.FIPS.203}{\emph{Module-Lattice-Based Key-Encapsulation Mechanism Standard}}. FIPS 203, 2024.
+\bibitem{f204} NIST. \href{https://doi.org/10.6028/NIST.FIPS.204}{\emph{Module-Lattice-Based Digital Signature Standard}}. FIPS 204, 2024.
+\bibitem{f205} NIST. \href{https://doi.org/10.6028/NIST.FIPS.205}{\emph{Stateless Hash-Based Digital Signature Standard}}. FIPS 205, 2024.
+\bibitem{f202} NIST. \href{https://doi.org/10.6028/NIST.FIPS.202}{\emph{SHA-3 Standard: Permutation-Based Hash and Extendable-Output Functions}}. FIPS 202, 2015.
+\bibitem{ky} Joppe Bos et al. \href{https://doi.org/10.1109/EuroSP.2018.00032}{\emph{CRYSTALS--Kyber: A CCA-Secure Module-Lattice-Based KEM}}. IEEE European Symposium on Security and Privacy, 2018.
+\bibitem{di} Léo Ducas et al. \href{https://eprint.iacr.org/2017/633}{\emph{CRYSTALS--Dilithium: Digital Signatures from Module Lattices}}. Cryptology ePrint Archive, paper 2017/633, 2017.
+\bibitem{fa} Pierre-Alain Fouque et al. \href{https://falcon-sign.info/falcon.pdf}{\emph{Falcon: Fast-Fourier Lattice-Based Compact Signatures over NTRU}}. Specification v1.2, 2020.
+\bibitem{fr} FrodoKEM Team. \href{https://frodokem.org/files/FrodoKEM_standard_proposal_20250929.pdf}{\emph{FrodoKEM: Learning With Errors Key Encapsulation}}. Preliminary standardization proposal, revision of 29 September, 2025.
+\bibitem{fro} Joppe Bos et al. \href{https://doi.org/10.1145/2976749.2978425}{\emph{Frodo: Take off the Ring! Practical, Quantum-Secure Key Exchange from LWE}}. ACM CCS, 2016.
+\bibitem{nr} Cong Chen et al. \href{https://www.ntru.org/f/ntru-20190330.pdf}{\emph{NTRU: Algorithm Specifications and Supporting Documentation}}. Submission, 30 March, 2019.
+\bibitem{nt} Jeffrey Hoffstein, Jill Pipher and Joseph H. Silverman. \href{https://doi.org/10.1007/BFb0054868}{\emph{NTRU: A Ring-Based Public Key Cryptosystem}}. ANTS-III, LNCS 1423, 1998.
+\bibitem{mc} Classic McEliece Team. \href{https://classic.mceliece.org/mceliece-spec-20221023.pdf}{\emph{Classic McEliece: Conservative Code-Based Cryptography}}. Cryptosystem specification, 23 October, 2022.
+\bibitem{hq} HQC Team. \href{https://pqc-hqc.org/doc/hqc_specifications_2025_08_22.pdf}{\emph{Hamming Quasi-Cyclic (HQC)}}. Specification, 22 August, 2025.
+\bibitem{ho} Carlos Aguilar-Melchor et al. \href{https://doi.org/10.1109/TIT.2018.2804444}{\emph{Efficient Encryption from Random Quasi-Cyclic Codes}}. IEEE Transactions on Information Theory 64(5), 3927--3943, 2018.
+\bibitem{bi} BIKE Team. \href{https://bikesuite.org/files/v5.2/BIKE_Spec.2024.10.10.1.pdf}{\emph{BIKE: Bit Flipping Key Encapsulation}}. Specification v5.2, 10 October, 2024.
+\bibitem{sp} Daniel J. Bernstein et al. \href{https://doi.org/10.1145/3319535.3363229}{\emph{The SPHINCS+ Signature Framework}}. ACM CCS, 2019.
+\bibitem{uo} Ward Beullens et al. \href{https://csrc.nist.gov/csrc/media/Projects/pqc-dig-sig/documents/round-2/spec-files/uov-spec-round2-web.pdf}{\emph{UOV: Unbalanced Oil and Vinegar}}. Algorithm specifications and supporting documentation v2.0, 2025.
+\bibitem{kp} Aviad Kipnis, Jacques Patarin and Louis Goubin. \href{https://doi.org/10.1007/3-540-48910-X_15}{\emph{Unbalanced Oil and Vinegar Signature Schemes}}. EUROCRYPT, LNCS 1592, 1999.
+\end{thebibliography}}
+
+\clearpage
+\appendix
+\section{Reproduction and File Formats}\label{app:guide}
+\boxtext{\strap{PERMANENT PROJECT LOCATION}\par
+\small\repolink\par
+The repository contains this article, the BibTeX records, the printed source files, all 15 DIMACS graphs, CSV tables and vector figures. The \LaTeX{} source embeds the figures, bibliography and listings, so reading or typesetting the article requires no repository checkout.}
+\subsection{From a clean directory}
+Use Python 3.10 or newer with standard-library modules only. Our repeat run used Python 3.12.16. Run without \code{-O} to preserve assertions. Start at the repository root, or copy the listings to the indicated paths. The following commands put regenerated measurements in a separate directory.
+\begin{lstlisting}[numbers=none,basicstyle=\ttfamily\small,xleftmargin=4pt]
+python3 src/experiment.py --out rerun
+python3 src/ntt.py --out rerun --audit-large --emit all
+python3 src/ledger.py --out rerun
+python3 src/stages.py --out rerun
+python3 src/figures.py --out rerun --compile
+python3 src/check.py --rerun rerun
+lean formal/Graph.lean
+tectonic Reducing_Post_Quantum_Cryptography_to_SAT.tex
+\end{lstlisting}
+Only the commands producing PDFs need a TeX distribution. Figure compilation uses Tectonic, TikZ and PGFPlots. \code{check.py} uses the published reference files as well as the rerun. Omit \code{--compile} for plot source only. For the article use Tectonic or XeLaTeX with DejaVu Sans Mono installed for Lean glyphs. The Lean proof imports only \code{Init}. The data generators take public parameters from \code{MODELS} and \code{SPECS}. No external data, private keys, network service or SAT solver are inputs.
+
+\subsection{Worked command and verification of reproduction}
+Save the following as \code{src/example.py} or run it with the module directory on the Python path. The 6 input bits are two little-endian 3-bit words. Packing $(4,3)$ gives $28$. The result $(0,3)$ packs to $24$. The counts are those of row \tagid{B}.
+\begin{lstlisting}[language=Python,numbers=none,basicstyle=\ttfamily\small,xleftmargin=4pt]
+from pathlib import Path
+from models import MODELS, build, reference
+from experiment import verify_dimacs
+m = MODELS[0]
+c, out = build(m)
+with open("toy.cnf", "w", encoding="ascii") as f:
+    c.dimacs(out, f)
+assert reference("butterfly", 28) == 24
+assert verify_dimacs(Path("toy.cnf"), m, c.stats(out)) == 64
+print(c.stats(out))
+\end{lstlisting}
+From the repository root, \code{diff -ru data rerun/data} should report no differences. NTT emission writes gzip archives. Compare the decompressed ASCII with the digests in \code{data/ntt_audit.csv}. The repository uses XZ for these two large graphs. The README gives the join command for the split archive. Compression headers and PDF creation metadata are outside the numerical reproducibility claim.
+
+\subsection{Output files and the limits of the formal check}
+In \code{dimacs/}, each model uses its catalog name. The optional \code{c} line documents the interface. The \code{p cnf V C} header gives the variable and clause counts. Variable 1 is true, inputs follow, then gate variables, then separate output variables. Input and output indices increase in the same little-endian order as the model words. The count of occurrences excludes comments, header fields and zero terminators.
+
+The CSV files \code{models}, \code{ntt} and \code{consolidated} record primary counts and coverage. \code{variants}, \code{growth} and \code{parity} record comparison experiments. \code{ntt_stages} and \code{ntt_audit} record the decomposition and the text audit. The full NTT graphs alone expand to 638,261,016 bytes. With no emission option, \code{ntt.py} evaluates both large DAGs and emits only the two small controls.
+
+Lean 4 accepted \code{gate_iff}, \code{trace_iff} and \code{graph_iff} in namespace \code{PublicGraph}. The proof checks a Boolean local CNF, induction over a list of steps and existential projection of a trace to any port type. Its environment is newest first. At step ID $z$, an earlier positive ID $j$ has index $z-1-j$ when the environment is initialized in reverse ID order. The sign selects the flip bit. Out-of-range indices default to false in the formal model and are never needed for a well-formed emitted circuit.
+
+The Lean development does not certify the Python serializer, numerical bounds, irreducibility checks or scheme semantics. These have separate paper proofs and executable tests. The compilation record in \code{formal/verification.txt} identifies the Lean version (\code{4.28.0-pre}), compiler revision and source digest. The proof has no unfinished declarations or user-supplied axioms.
+
+\section{Complete Executable Sources}\label{app:source}
+The listings below are the source files used for the experiments, the audit, the figures and the formal proof. Each listing begins with its path, entry points and output convention. Numbers in the margin are source line numbers. In the standalone \LaTeX{} file the material between the listing delimiters can be copied verbatim. The catalogue contains only the selected public components and synthetic parameters discussed in the text.
+\Needspace{12\baselineskip}\subsection{src/circuit.py}\label{src:circuit}
+The module takes signed wire indices and returns new wires or aliases. \code{definition} supplies one gate block. \code{Circuit} numbers inputs, builds and reuses gates, records depths and emits statistics or clauses. \code{mux} and \code{parity} compose basic gates. \code{const}, \code{plus}, \code{minus}, \code{select}, \code{reduce1}, \code{modadd} and \code{modsub} manipulate little-endian words. \code{product} and \code{gfmul} distinguish integer carries from field reduction.
+\begin{lstlisting}[language=Python]
+"""Boolean DAG, signed edges, full gate definitions and little-endian words."""
+from collections import Counter
+
+ONE, ZERO = 1, -1
+
+
+def definition(op, a, b, z):
+    """Local equivalence for an AND or XOR, returned as signed clauses."""
+    if op == "A":
+        return ((-a, -b, z), (a, -z), (b, -z))
+    assert op == "X"
+    return ((a, b, -z), (a, -b, z), (-a, b, z), (-a, -b, -z))
+
+
+class Circuit:
+    """Wire 1 is pinned true. Inputs start at 2. Negative wires complement."""
+
+    def __init__(self, inputs, mode="share"):
+        assert mode in ("raw", "fold", "share")
+        self.inputs, self.mode = inputs, mode
+        self.x = list(range(2, inputs + 2))
+        self.gates, self.memo = [], {}
+        self.depth = [0] * (inputs + 2)
+
+    def gate(self, op, a, b):
+        """Optionally fold logic identities and share identical expressions."""
+        assert op in ("A", "X")
+        if self.mode != "raw":
+            if op == "A":
+                if a == ZERO or b == ZERO or a == -b:
+                    return ZERO
+                if a == ONE or a == b:
+                    return b
+                if b == ONE:
+                    return a
+            else:
+                if a == b or a == -b:
+                    return ZERO if a == b else ONE
+                if abs(a) == 1:
+                    return -b if a == ONE else b
+                if abs(b) == 1:
+                    return -a if b == ONE else a
+        key = (op, min(a, b), max(a, b))
+        if self.mode == "share" and key in self.memo:
+            return self.memo[key]
+        z = len(self.depth)
+        self.gates.append(key)
+        self.depth.append(1 + max(self.depth[abs(a)], self.depth[abs(b)]))
+        if self.mode == "share":
+            self.memo[key] = z
+        return z
+
+    def xor(self, a, b):
+        return self.gate("X", a, b)
+
+    def land(self, a, b):
+        return self.gate("A", a, b)
+
+    def mux(self, s, yes, no):
+        """Return yes when s is true, otherwise no."""
+        return self.xor(no, self.land(s, self.xor(no, yes)))
+
+    def parity(self, terms):
+        """Balanced sum; an empty parity is zero."""
+        row = list(terms)
+        while len(row) > 1:
+            pairs = [self.xor(a, b) for a, b in zip(row[::2], row[1::2])]
+            row = pairs + (row[-1:] if len(row) % 2 else [])
+        return row[0] if row else ZERO
+
+    def stats(self, outputs):
+        """Count all allocated gates and separate original from internal bits."""
+        count = Counter(op for op, _, _ in self.gates)
+        a, x, o = count["A"], count["X"], len(outputs)
+        g = a + x
+        return dict(inputs=self.inputs, outputs=o, original=self.inputs + o,
+                    auxiliary=1 + g, variables=self.inputs + o + 1 + g,
+                    AND=a, XOR=x, gates=g, clauses=1 + 3*a + 4*x + 2*o,
+                    literals=1 + 7*a + 12*x + 4*o,
+                    depth=max((self.depth[abs(v)] for v in outputs), default=0))
+
+    def clauses(self, outputs):
+        """Emit the constant constraint, gate definitions and output copies."""
+        yield (ONE,)
+        for z, (op, a, b) in enumerate(self.gates, self.inputs + 2):
+            yield from definition(op, a, b, z)
+        for y, v in enumerate(outputs, len(self.depth)):
+            yield (-y, v)
+            yield (y, -v)
+
+    def dimacs(self, outputs, stream):
+        """One standard DIMACS clause per line, with a port comment."""
+        m = self.stats(outputs)
+        stream.write(f"c true=1 inputs={self.inputs} outputs={len(outputs)}\n")
+        stream.write(f"p cnf {m['variables']} {m['clauses']}\n")
+        for clause in self.clauses(outputs):
+            stream.write(" ".join(map(str, clause)) + " 0\n")
+
+
+def const(value, width):
+    """Unsigned little-endian constant, truncated to width bits."""
+    return [ONE if (value >> i) & 1 else ZERO for i in range(width)]
+
+
+def plus(c, a, b, carry=ZERO, keep=False):
+    """Ripple add. Build the final carry only when requested."""
+    assert len(a) == len(b) and len(a) > 0
+    out = []
+    for i, (x, y) in enumerate(zip(a, b)):
+        t = c.xor(x, y)
+        out.append(c.xor(t, carry))
+        if keep or i + 1 < len(a):
+            carry = c.xor(c.land(x, y), c.land(t, carry))
+    return out + ([carry] if keep else [])
+
+
+def minus(c, a, b, keep=False):
+    """a + ~b + 1. The optional final carry means a >= b."""
+    return plus(c, a, [-v for v in b], ONE, keep)
+
+
+def select(c, s, yes, no):
+    """Select equal-length words pointwise."""
+    assert len(yes) == len(no)
+    return [c.mux(s, t, f) for t, f in zip(yes, no)]
+
+
+def reduce1(c, t, q):
+    """Reduce t modulo q on w bits under 0 <= t < 2q."""
+    d = minus(c, t, const(q, len(t)), keep=True)
+    w = (q-1).bit_length()
+    return select(c, d[-1], d[:w], t[:w])
+
+
+def modadd(c, a, b, q):
+    return reduce1(c, plus(c, a, b, keep=True), q)
+
+
+def modsub(c, a, b, q):
+    complement = minus(c, const(q, len(b)), b)
+    return modadd(c, a, complement, q)
+
+
+def product(c, a, b):
+    """Exact unsigned product using shifted partial rows."""
+    w = len(a) + len(b)
+    total = [ZERO] * w
+    for j, y in enumerate(b):
+        row = [ZERO]*j + [c.land(x, y) for x in a]
+        total = plus(c, total, row + [ZERO]*(w-len(row)))
+    return total
+
+
+def gfmul(c, a, b, polynomial):
+    """Carryless multiplication, then descending reduction by the modulus."""
+    m = len(a)
+    assert len(b) == m and polynomial.bit_length() == m + 1
+    t = [ZERO] * (2*m-1)
+    for i, x in enumerate(a):
+        for j, y in enumerate(b):
+            t[i+j] = c.xor(t[i+j], c.land(x, y))
+    for i in range(2*m-2, m-1, -1):
+        for j in range(m):
+            if polynomial >> j & 1:
+                t[i-m+j] = c.xor(t[i-m+j], t[i])
+    return t[:m]
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/models.py}\label{src:models}
+Each named builder implements the matching row in Table~\ref{tab:ledger}. \code{cyclic} serves both HQC and BIKE. \code{build} returns the graph and signed taps. \code{reference} takes the model name and a packed unsigned integer, then returns a packed mathematical answer. \code{field} uses a separate shift-and-reduce algorithm. In the residual and hash examples the final input bit controls the sign or ordering.
+\begin{lstlisting}[language=Python]
+"""Public model builders and independent mathematical references."""
+from hashlib import shake_256
+from circuit import (Circuit, ONE, ZERO, const, gfmul, minus, modadd,
+                     modsub, plus, product, reduce1, select)
+from sponge import tree_node
+
+
+def butterfly(c, q):
+    """A fixed-twiddle butterfly on two residues."""
+    w = (q-1).bit_length()
+    x, y = reduce1(c, c.x[:w], q), reduce1(c, c.x[w:], q)
+    t = modadd(c, y, y, q)
+    return modadd(c, x, t, q) + modsub(c, x, t, q)
+
+
+def residual(c, q):
+    """Calculate 3z - c*(2^d t1) with d=t1=1 and c=+/-1."""
+    z, sign = reduce1(c, c.x[:-1], q), c.x[-1]
+    three = modadd(c, z, modadd(c, z, z, q), q)
+    twoc = select(c, sign, const(q-2, len(z)), const(2, len(z)))
+    return modsub(c, three, twoc, q)
+
+
+def falcon(c, q):
+    """Return the exact integer norm predicate for the scalar example."""
+    s = reduce1(c, c.x, q)
+    r = modsub(c, const(1, len(s)), modadd(c, s, s, q), q)
+    squares = []
+    for t in (r, s):
+        neg = minus(c, const(q, len(t)), t)
+        high = minus(c, t, const(q//2 + 1, len(t)), keep=True)[-1]
+        mag = select(c, high, neg, t)
+        squares.append(product(c, mag, mag))
+    norm = plus(c, *squares, keep=True)
+    return [minus(c, const(q//2, len(norm)), norm, keep=True)[-1]]
+
+
+def frodo(c, w):
+    """Dot product with public column (1,3) modulo 2^w."""
+    a, b = c.x[:w], c.x[w:]
+    return plus(c, a, plus(c, b, [ZERO] + b[:-1]))
+
+
+def ntru(c, w):
+    """Cyclic multiplication by 1-X with power-of-two modulus."""
+    words = [c.x[j:j+w] for j in range(0, len(c.x), w)]
+    return [v for i, a in enumerate(words) for v in minus(c, a, words[i-1])]
+
+
+def syndrome(c):
+    """Two systematic parity rows followed by the flag wt(e)=2."""
+    x = c.x
+    y = [c.parity(x[j] for j in row) for row in ((0, 2, 3), (1, 3, 4))]
+    k = len(x).bit_length()
+    count = const(0, k)
+    for bit in x:
+        count = plus(c, count, [bit] + [ZERO]*(k-1))
+    accept = ONE
+    for v, target in zip(count, const(2, k)):
+        accept = c.land(accept, v if target == ONE else -v)
+    return y + [accept]
+
+
+def cyclic(c, taps):
+    """a + h*b in the binary cyclic ring; taps list h's public support."""
+    n = len(c.x)//2
+    a, b = c.x[:n], c.x[n:]
+    return [c.parity([a[i]] + [b[(i-j)%n] for j in taps]) for i in range(n)]
+
+
+def quadratic(c):
+    """One homogeneous quadratic coordinate over GF(16)."""
+    a, b = c.x[:4], c.x[4:]
+    terms = [gfmul(c, a, b, 19), gfmul(c, a, a, 19),
+             gfmul(c, const(2, 4), gfmul(c, b, b, 19), 19)]
+    return [c.parity(t) for t in zip(*terms)]
+
+
+# Scheme, file stem, input width, construction on those inputs.
+MODELS = [
+    ("ML-KEM", "butterfly", 6, lambda c: butterfly(c, 5)),
+    ("ML-DSA", "residual", 4, lambda c: residual(c, 5)),
+    ("FN-DSA (Falcon)", "falcon", 3, lambda c: falcon(c, 5)),
+    ("FrodoKEM", "frodo", 6, lambda c: frodo(c, 3)),
+    ("NTRU", "ntru", 6, lambda c: ntru(c, 2)),
+    ("Classic McEliece", "syndrome", 5, syndrome),
+    ("HQC", "hqc", 6, lambda c: cyclic(c, (0, 1))),
+    ("BIKE", "bike", 6, lambda c: cyclic(c, (0, 1))),
+    ("SLH-DSA", "tree_node", 3, tree_node),
+    ("SLH-DSA", "tree_full", 257, tree_node),
+    ("UOV", "quadratic", 8, quadratic),
+]
+
+
+def build(model, mode="share"):
+    """Instantiate a catalog entry. Return the DAG and the output taps."""
+    c = Circuit(model[2], mode)
+    return c, model[3](c)
+
+
+def field(a, b):
+    """Independent integer GF(16) shift-and-reduce multiplication."""
+    out = 0
+    while b:
+        if b & 1:
+            out ^= a
+        a <<= 1
+        if a & 16:
+            a ^= 19
+        b >>= 1
+    return out
+
+
+def reference(slug, t):
+    """Return output as an integer for packed public input t."""
+    a, b = t & 7, t >> 3
+    if slug == "butterfly":
+        return (a+2*b)%5 + (((a-2*b)%5) << 3)
+    if slug == "residual":
+        return (3*a - 2*(1-2*b)) % 5
+    if slug == "falcon":
+        def centered(v):
+            return (v+2)%5 - 2
+        return int(centered(1-2*t)**2 + centered(t)**2 <= 2)
+    if slug == "frodo":
+        return (a+3*b)%8
+    if slug == "ntru":
+        s = [(t >> (2*i)) & 3 for i in range(3)]
+        return sum(((v-s[i-1])%4) << (2*i) for i, v in enumerate(s))
+    if slug == "syndrome":
+        p, r = (t & 13).bit_count()%2, (t & 26).bit_count()%2
+        return p + 2*r + 4*int(t.bit_count() == 2)
+    if slug in ("hqc", "bike"):
+        return a ^ b ^ (((b << 1) | (b >> 2)) & 7)
+    if slug in ("tree_node", "tree_full"):
+        n = 1 if slug == "tree_node" else 128
+        mask = (1 << n)-1
+        u, v = t & mask, (t >> n) & mask
+        if t >> (2*n):
+            u, v = v, u
+        # Independent byte construction and the Python SHAKE implementation.
+        addr = b"".join(j.to_bytes(4, "big") for j in (0,0,0,0,2,0,1,0))
+        msg = bytes(16) + addr + u.to_bytes(16, "little") + v.to_bytes(16, "little")
+        return int.from_bytes(shake_256(msg).digest(16), "little")
+    if slug == "quadratic":
+        x, y = t & 15, t >> 4
+        return field(x,y) ^ field(x,x) ^ field(2, field(y,y))
+    raise ValueError(slug)
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/sponge.py}\label{src:sponge}
+\code{rot} renames lane indices. \code{keccak} maps the full state to a permuted state. \code{tree_node} takes two children and a direction, constructs the block, and returns 128 output taps. The first free child occupies the least significant input bits.
+\begin{lstlisting}[language=Python]
+"""Public SLH-DSA-SHAKE-128 tree node with fixed seed and parent address."""
+from circuit import ZERO, const
+
+ROT = ((0, 36, 3, 41, 18), (1, 44, 10, 45, 2),
+       (62, 6, 43, 15, 61), (28, 55, 25, 21, 56), (27, 20, 39, 8, 14))
+RC = (
+    0x1, 0x8082, 0x800000000000808a, 0x8000000080008000,
+    0x808b, 0x80000001, 0x8000000080008081, 0x8000000000008009,
+    0x8a, 0x88, 0x80008009, 0x8000000a, 0x8000808b,
+    0x800000000000008b, 0x8000000000008089, 0x8000000000008003,
+    0x8000000000008002, 0x8000000000000080, 0x800a,
+    0x800000008000000a, 0x8000000080008081, 0x8000000000008080,
+    0x80000001, 0x8000000080008008)
+
+# A 16-byte seed, then the 32-byte TREE address, height 1 and index 0.
+PREFIX = bytes(16) + bytes(16) + (2).to_bytes(4, "big") + bytes(4)
+PREFIX += (1).to_bytes(4, "big") + bytes(4)
+
+
+def rot(lane, shift):
+    """Rotate a 64-bit lane left by renaming wires."""
+    return [lane[(i-shift) % 64] for i in range(64)]
+
+
+def keccak(c, flat):
+    """Keccak-f[1600] with bit order z + 64*(x + 5*y)."""
+    a = {(x, y): flat[64*(x+5*y):64*(x+5*y+1)]
+         for x in range(5) for y in range(5)}
+    for rc in RC:
+        col = [[c.parity(a[x, y][z] for y in range(5)) for z in range(64)]
+               for x in range(5)]
+        b = {}
+        for x in range(5):
+            d = [c.xor(u, v) for u, v in
+                 zip(col[(x-1)%5], rot(col[(x+1)%5], 1))]
+            for y in range(5):
+                t = [c.xor(u, v) for u, v in zip(a[x, y], d)]
+                b[y, (2*x+3*y)%5] = rot(t, ROT[x][y])
+        for x, y in a:
+            a[x, y] = [c.xor(u, c.land(-v, w)) for u, v, w in zip(
+                b[x, y], b[(x+1)%5, y], b[(x+2)%5, y])]
+        a[0, 0] = [-v if rc >> z & 1 else v for z, v in enumerate(a[0, 0])]
+    return [v for y in range(5) for x in range(5) for v in a[x, y]]
+
+
+def tree_node(c):
+    """Two children each with 1 or 128 free low bits, then one direction bit."""
+    n = (len(c.x)-1)//2
+    assert n in (1, 128) and len(c.x) == 2*n + 1
+    u, v, side = c.x[:n], c.x[n:2*n], c.x[-1]
+    left = [c.mux(side, b, a) for a, b in zip(u, v)]
+    right = [c.mux(side, a, b) for a, b in zip(u, v)]
+    msg = const(int.from_bytes(PREFIX, "little"), 384)
+    msg += left + [ZERO]*(128-n) + right + [ZERO]*(128-n)
+    pad = bytes([31]) + bytes(54) + bytes([128])
+    rate = msg + const(int.from_bytes(pad, "little"), 448)
+    return keccak(c, rate + [ZERO]*512)[:128]
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/experiment.py}\label{src:experiment}
+\code{writer} opens a plain or compressed stream. \code{samples} chooses inputs and \code{verify_dimacs} computes legal values directly from the clauses. \code{scaling} and \code{parities} build the growth comparisons. \code{main} tests all catalogue models in three modes, retaining the shared formulas. \code{write_csv} emits the tables.
+\begin{lstlisting}[language=Python]
+"""Generate DIMACS and test its forced outputs on specified public inputs."""
+import argparse
+import csv
+import gzip
+import io
+import itertools
+import tempfile
+from contextlib import contextmanager
+from hashlib import shake_256
+from pathlib import Path
+from circuit import Circuit
+from models import MODELS, build, cyclic, reference
+
+
+def write_csv(path, rows):
+    """Write portable CSV with field names and Unix newlines."""
+    with path.open("w", newline="", encoding="ascii") as f:
+        table = csv.DictWriter(f, fieldnames=rows[0], lineterminator="\n")
+        table.writeheader()
+        table.writerows(rows)
+
+
+@contextmanager
+def writer(path):
+    """DIMACS text stream, with deterministic gzip metadata if requested."""
+    with path.open("wb") as raw:
+        if path.suffix == ".gz":
+            with gzip.GzipFile(filename="", fileobj=raw, mode="wb",
+                               compresslevel=3, mtime=0) as gz:
+                with io.TextIOWrapper(gz, encoding="ascii", newline="\n") as f:
+                    yield f
+        else:
+            with io.TextIOWrapper(raw, encoding="ascii", newline="\n") as f:
+                yield f
+
+
+def samples(slug, n):
+    """Exhaust up to 8 bits; select nine public cases for the full hash node."""
+    if n <= 8:
+        return list(range(1 << n))
+    mask = (1 << n)-1
+    spread = int.from_bytes(shake_256(slug.encode()).digest(33), "little")
+    return [0, 1, 1 << 127, 1 << 128, 1 << 255, 1 << 256, mask,
+            spread & mask, (spread & mask) ^ (1 << 256)]
+
+
+def verify_dimacs(path, model, m, inputs=None, oracle=None):
+    """Read clauses only. Derive the two legal-value masks for each new bit."""
+    _, slug, n, _ = model
+    inputs = samples(slug, n) if inputs is None else inputs
+    full = (1 << len(inputs))-1
+    columns = [0, full] + [sum(((t >> j) & 1) << k
+                               for k, t in enumerate(inputs)) for j in range(n)]
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", encoding="ascii") as f:
+        header = f.readline()
+        if header.startswith("c "):
+            header = f.readline()
+        assert header.split() == ["p", "cnf", str(m["variables"]), str(m["clauses"])]
+        assert f.readline().split() == ["1", "0"]
+        clauses, literals = 1, 1
+        rows = (tuple(map(int, line.split())) for line in f)
+        for z, block in itertools.groupby(rows, lambda row: max(map(abs, row))):
+            assert z == len(columns)
+            legal = [full, full]
+            for row in block:
+                assert row[-1] == 0 and 0 not in row[:-1]
+                clauses += 1
+                literals += len(row)-1
+                old, pos, neg = 0, False, False
+                for lit in row[:-1]:
+                    if abs(lit) == z:
+                        pos |= lit > 0
+                        neg |= lit < 0
+                    else:
+                        v = columns[abs(lit)]
+                        old |= v if lit > 0 else full ^ v
+                legal[0] &= full if neg else old
+                legal[1] &= full if pos else old
+            assert legal[0] ^ legal[1] == full, (slug, z, "uniqueness")
+            columns.append(legal[1])
+    assert (clauses, literals, len(columns)-1) == (
+        m["clauses"], m["literals"], m["variables"])
+    expected = [reference(slug, t) if oracle is None else oracle(t) for t in inputs]
+    for j, col in enumerate(columns[-m["outputs"]:]):
+        truth = sum(((v >> j) & 1) << k for k, v in enumerate(expected))
+        assert col == truth, (slug, j, "mathematical reference")
+    return len(inputs)
+
+
+def scaling():
+    """Build four cyclic layouts on each tested ring length."""
+    rows = []
+    for n in (4, 8, 16, 32, 64):
+        for kind in ("two taps", "dense fixed", "dense factored", "variable taps"):
+            c = Circuit(3*n if kind == "variable taps" else 2*n, "fold")
+            if kind == "dense factored":
+                shared = c.parity(c.x[n:])
+                out = [c.xor(v, shared) for v in c.x[:n]]
+            elif kind != "variable taps":
+                taps = (0, 1) if kind == "two taps" else range(n)
+                out = cyclic(c, taps)
+            else:
+                a, b, h = c.x[:n], c.x[n:2*n], c.x[2*n:]
+                out = [c.parity([a[i]] + [
+                    c.land(h[j], b[(i-j)%n]) for j in range(n)]) for i in range(n)]
+            rows.append(dict(kind=kind, n=n, **c.stats(out)))
+    return rows
+
+
+def parities():
+    """Compare flat forbidden rows, serial XOR, and a balanced XOR tree."""
+    rows = []
+    for k in range(1, 13):
+        flat = [tuple(-(j+1) if r >> j & 1 else j+1 for j in range(k+1))
+                for r in range(1 << (k+1)) if r.bit_count() % 2]
+        assert len(flat) == 2**k and all(len(c) == k+1 for c in flat)
+        if k <= 6:
+            for r in range(1 << (k+1)):
+                sat = all(any(bool(r >> (abs(t)-1) & 1) == (t > 0) for t in cl)
+                          for cl in flat)
+                assert sat == (r.bit_count() % 2 == 0)
+        graph = Circuit(k)
+        balanced = graph.stats([graph.parity(graph.x)])
+        serial = Circuit(k)
+        out = serial.x[0]
+        for v in serial.x[1:]:
+            out = serial.xor(out, v)
+        chain = serial.stats([out])
+        assert balanced["clauses"] == chain["clauses"] == 4*k-1
+        rows.append(dict(k=k, direct=len(flat), literals=(k+1)*len(flat),
+                         tseitin=balanced["clauses"], balanced=balanced["depth"],
+                         serial=chain["depth"]))
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--out", type=Path, default=Path("."))
+    outdir = parser.parse_args().out
+    dst, data = outdir/"dimacs", outdir/"data"
+    dst.mkdir(parents=True, exist_ok=True)
+    data.mkdir(parents=True, exist_ok=True)
+    main_rows, variants = [], []
+    with tempfile.TemporaryDirectory() as temp:
+        for model in MODELS:
+            family, slug, n, _ = model
+            for mode in ("raw", "fold", "share"):
+                c, out = build(model, mode)
+                counts = c.stats(out)
+                base = dst if mode == "share" else Path(temp)
+                name = slug + (".cnf.gz" if slug.startswith("tree_") else ".cnf")
+                with writer(base / name) as stream:
+                    c.dimacs(out, stream)
+                cases = verify_dimacs(base / name, model, counts)
+                row = dict(family=family, model=slug, mode=mode, **counts,
+                           cases=cases, coverage="exhaustive" if n <= 8 else "vectors")
+                variants.append(row)
+                if mode == "share":
+                    main_rows.append(row)
+            print(f"{slug}: passed for {cases} inputs in all three modes", flush=True)
+    write_csv(data / "models.csv", main_rows)
+    write_csv(data / "variants.csv", variants)
+    write_csv(data / "growth.csv", scaling())
+    write_csv(data / "parity.csv", parities())
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/ntt.py}\label{src:ntt}
+\code{reverse} computes the root index. \code{template} builds one reduction or butterfly. \code{vectors} and \code{direct} supply cases and reference values. \code{line} emits one clause and \code{TextAudit} counts and hashes text. \code{Expansion.apply} assigns fresh IDs with depth and value columns. \code{transform} instantiates the whole graph. \code{verify_ntt_file} packs polynomial inputs and rechecks the emitted file. \code{main} selects emissions and audits.
+\begin{lstlisting}[language=Python]
+"""Boolean expansion of complete FIPS 203 and FIPS 204 forward transforms."""
+import argparse
+from hashlib import sha256
+from pathlib import Path
+from circuit import Circuit, definition, modadd, modsub, reduce1
+from experiment import verify_dimacs, write_csv, writer
+
+
+def reverse(i, bits):
+    """Reverse exactly bits digits, respecting leading zeros."""
+    return int(f"{i:0{bits}b}"[::-1], 2)
+
+
+def template(q, twiddle=None):
+    """Canonicalizer or constant-multiplier butterfly on canonical residues."""
+    w = (q-1).bit_length()
+    c = Circuit(w if twiddle is None else 2*w)
+    if twiddle is None:
+        return c, reduce1(c, c.x, q)
+    x, y = c.x[:w], c.x[w:]
+    t = y
+    for digit in bin(twiddle)[3:]:
+        t = modadd(c, t, t, q)
+        if digit == "1":
+            t = modadd(c, t, y, q)
+    return c, modadd(c, x, t, q) + modsub(c, x, t, q)
+
+
+def vectors(n, w, exhaust):
+    """All tiny control inputs, or four fixed polynomials for a standard NTT."""
+    if exhaust:
+        return [[(v >> (j*w)) % (1 << w) for j in range(n)]
+                for v in range(1 << (n*w))]
+    return [[0]*n, [int(i == 1) for i in range(n)], [(1 << w)-1]*n,
+            [(i*i+17*i+3) % (1 << w) for i in range(n)]]
+
+
+def direct(f, q, root, stride):
+    """Dense polynomial evaluation at odd root powers, without butterflies."""
+    n = len(f)//stride
+    out = []
+    for i in range(n):
+        r = pow(root, 2*reverse(i, n.bit_length()-1) + 1, q)
+        weights = [pow(r, j, q) for j in range(n)]
+        for k in range(stride):
+            out.append(sum(x*y for x, y in zip(f[k::stride], weights)) % q)
+    return out
+
+
+def line(stream, clause):
+    stream.write(" ".join(map(str, clause)) + " 0\n")
+
+
+class TextAudit:
+    """Count syntax and hash the independently serialized ASCII stream."""
+
+    def __init__(self):
+        self.clauses = self.literals = self.size = 0
+        self.hash = sha256()
+
+    def write(self, text):
+        block = text.encode("ascii")
+        self.size += len(block)
+        self.hash.update(block)
+        for row in text.splitlines():
+            if not row.startswith("p "):
+                assert row.endswith(" 0")
+                self.clauses += 1
+                self.literals += row.count(" ")
+
+
+class Expansion:
+    """Give each block fresh gate IDs. Connections use signed wire aliases."""
+
+    def __init__(self, nbits, full, stream):
+        self.last, self.full, self.stream = nbits+1, full, stream
+        self.a, self.x = 0, 0
+
+    def apply(self, c, out, incoming):
+        # Per-wire tuple: signed global wire, arrival depth, parallel values.
+        ids = [0, 1] + [v[0] for v in incoming]
+        dep = [0, 0] + [v[1] for v in incoming]
+        val = [0, self.full] + [v[2] for v in incoming]
+        for op, a, b in c.gates:
+            i, j = abs(a), abs(b)
+            u = val[i] if a > 0 else self.full ^ val[i]
+            v = val[j] if b > 0 else self.full ^ val[j]
+            self.last += 1
+            if self.stream:
+                left = ids[i]*(1 if a > 0 else -1)
+                right = ids[j]*(1 if b > 0 else -1)
+                for cl in definition(op, left, right, self.last):
+                    line(self.stream, cl)
+            ids.append(self.last)
+            dep.append(1+max(dep[i], dep[j]))
+            if op == "A":
+                val.append(u & v)
+                self.a += 1
+            else:
+                val.append(u ^ v)
+                self.x += 1
+        return [(ids[abs(t)]*(1 if t > 0 else -1), dep[abs(t)],
+                 val[abs(t)] if t > 0 else self.full ^ val[abs(t)]) for t in out]
+
+
+def transform(label, n, q, root, stride, exhaust=False, stream=None):
+    """Compile the entire transform, evaluate test columns, and count gates."""
+    w, stages = (q-1).bit_length(), (n//stride).bit_length()-1
+    assert pow(root, n//stride, q) == q-1
+    cases = vectors(n, w, exhaust)
+    graph = Expansion(n*w, (1 << len(cases))-1, stream)
+    normal, nout = template(q)
+    words = []
+    for i in range(n):
+        bits = [(2+i*w+j, 0, sum(((f[i] >> j) & 1) << v
+                                  for v, f in enumerate(cases))) for j in range(w)]
+        words.append(graph.apply(normal, nout, bits))
+    length, k, butterflies = n//2, 1, 0
+    while length >= stride:
+        for start in range(0, n, 2*length):
+            twist = pow(root, reverse(k, stages), q)
+            block, bout = template(q, twist)
+            k += 1
+            for j in range(start, start+length):
+                joined = words[j] + words[j+length]
+                pair = graph.apply(block, bout, joined)
+                words[j], words[j+length] = pair[:w], pair[w:]
+                butterflies += 1
+        length //= 2
+    expected = [direct(f, q, root, stride) for f in cases]
+    for i, bits in enumerate(words):
+        for j, (_, _, col) in enumerate(bits):
+            assert col == sum(((f[i] >> j) & 1) << v for v, f in enumerate(expected))
+    o, a, x = n*w, graph.a, graph.x
+    if stream:
+        for t, (wire, _, _) in enumerate((s for word in words for s in word), 1):
+            line(stream, (-(graph.last+t), wire))
+            line(stream, (graph.last+t, -wire))
+    return dict(model=label, n=n, q=q, root=root, stride=stride, cases=len(cases),
+                butterflies=butterflies, inputs=o, outputs=o, original=2*o,
+                auxiliary=1+a+x, variables=2*o+1+a+x, AND=a, XOR=x, gates=a+x,
+                clauses=1+3*a+4*x+2*o, literals=1+7*a+12*x+4*o,
+                depth=max(d for word in words for _, d, _ in word))
+
+
+SPECS = [("control2", 2, 5, 2, 1, True), ("control4", 4, 5, 2, 2, True),
+         ("ntt203", 256, 3329, 17, 2, False),
+         ("ntt204", 256, 8380417, 1753, 1, False)]
+
+
+def verify_ntt_file(spec, row, path):
+    """Read the written clauses and compare their forced outputs to evaluation."""
+    name, n, q, root, stride, exhaust = spec
+    w = (q-1).bit_length()
+    def pack(words):
+        return sum(a << (w*j) for j, a in enumerate(words))
+    def oracle(t):
+        inp = [(t >> (j*w)) % (1 << w) for j in range(n)]
+        return pack(direct(inp, q, root, stride))
+    inputs = [pack(f) for f in vectors(n,w,exhaust)]
+    return verify_dimacs(path, (name,name,n*w,None), row, inputs, oracle)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path("."))
+    p.add_argument("--emit", choices=["all"] + [s[0] for s in SPECS])
+    p.add_argument("--audit-large", action="store_true")
+    args = p.parse_args()
+    (args.out/"data").mkdir(parents=True, exist_ok=True)
+    (args.out/"dimacs").mkdir(parents=True, exist_ok=True)
+    rows, audits = [], []
+    for spec in SPECS:
+        row = transform(*spec)
+        rows.append(row)
+        if args.emit in ("all", spec[0]) or spec[-1]:
+            suffix = ".cnf" if spec[-1] else ".cnf.gz"
+            path = args.out/"dimacs"/(spec[0]+suffix)
+            with writer(path) as f:
+                f.write(f"p cnf {row['variables']} {row['clauses']}\n1 0\n")
+                second = transform(*spec, stream=f)
+                assert second == row
+            verify_ntt_file(spec, row, path)
+        if args.audit_large and not spec[-1]:
+            audit = TextAudit()
+            audit.write(f"p cnf {row['variables']} {row['clauses']}\n1 0\n")
+            second = transform(*spec, stream=audit)
+            assert second == row
+            assert (audit.clauses, audit.literals) == (row["clauses"], row["literals"])
+            audits.append(dict(model=spec[0], bytes=audit.size, clauses=audit.clauses,
+                               literals=audit.literals, sha256=audit.hash.hexdigest()))
+        print(spec[0], row["gates"], "gates; checks passed", flush=True)
+    write_csv(args.out/"data"/"ntt.csv", rows)
+    if audits:
+        write_csv(args.out/"data"/"ntt_audit.csv", audits)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/ledger.py}\label{src:ledger}
+\code{read} loads named CSV columns. \code{main} joins the primary results to operation, parameter, code and bound information from \code{INFO}. Output is \code{data/consolidated.csv}. The proof column identifies mathematical properties, while coverage records the extent of testing.
+\begin{lstlisting}[language=Python]
+"""Join the primary measurements, mathematical bounds and source entry points."""
+import argparse
+import csv
+from pathlib import Path
+from experiment import write_csv
+
+
+# ID, operation, actual parameters, gate-construction bound, entry point
+INFO = {
+    "butterfly": ("B","modular butterfly","q=5;twist=2","w","models.butterfly"),
+    "residual": ("R","challenge residual","q=5;A=3;d=t1=1","w","models.residual"),
+    "falcon": ("F","centered norm predicate","q=5;h=2;c=1;bound=2","w^2","models.falcon"),
+    "frodo": ("D","matrix dot product","w=3;column=(1,3)","w","models.frodo"),
+    "ntru": ("N","cyclic difference","n=3;w=2;h=1-X","nw","models.ntru"),
+    "syndrome": ("S","syndrome and weight","r=2;n=5;t=2","D_H+n log(n+1)","models.syndrome"),
+    "hqc": ("H","first encryption component","n=3;h=1+X","n(1+d_h)","models.cyclic"),
+    "bike": ("I","first ciphertext component","n=3;h=1+X","n(1+d_h)","models.cyclic"),
+    "tree_node": ("T","SHAKE tree node","free child bits=1;direction=1","R b_lane","sponge.tree_node"),
+    "tree_full": ("W","SHAKE tree node","free child bits=128;direction=1","R b_lane","sponge.tree_node"),
+    "quadratic": ("Q","public quadratic","GF(16);variables=2;outputs=1","m^2","models.quadratic"),
+    "control2": ("C1","forward NTT control","N=2;q=5;s=1","N p w^2","ntt.transform"),
+    "control4": ("C2","forward NTT control","N=4;q=5;s=2","N p w^2","ntt.transform"),
+    "ntt203": ("K","full forward NTT","N=256;q=3329;s=2","N p w^2","ntt.transform"),
+    "ntt204": ("A","full forward NTT","N=256;q=8380417;s=1","N p w^2","ntt.transform")}
+
+
+def read(path):
+    """Read a generated CSV into a list of dictionaries."""
+    with path.open(newline="", encoding="ascii") as f:
+        return list(csv.DictReader(f))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path("."))
+    data = p.parse_args().out/"data"
+    rows = []
+    for r in read(data/"models.csv") + read(data/"ntt.csv"):
+        slug = r["model"]
+        idx, operation, params, order, code = INFO[slug]
+        family = r.get("family") or {"control2":"NTT control","control4":"NTT control",
+                                      "ntt203":"ML-KEM","ntt204":"ML-DSA"}[slug]
+        scope = r.get("coverage") or ("exhaustive" if slug.startswith("control") else "vectors")
+        core = {k:r[k] for k in ("inputs","outputs","original","auxiliary","variables",
+                                 "clauses","literals","AND","XOR","gates","depth","cases")}
+        rows.append(dict(id=idx, family=family, model=slug, operation=operation,
+                         parameters=params, **core, coverage=scope, time_upper=order,
+                         stored_space_upper=order, code=code,
+                         proof="semantics; soundness; completeness; unique extension; count"))
+    write_csv(data/"consolidated.csv", rows)
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/stages.py}\label{src:stages}
+\code{counts} obtains the optimized AND and XOR vector for one template. \code{breakdown} weights each by its multiplicity and evaluates the raw formula. \code{main} reconciles the totals with the expansion and writes \code{data/ntt_stages.csv}.
+\begin{lstlisting}[language=Python]
+"""Reconstruct the optimized NTT sizes by weighting each distinct template."""
+import argparse
+from pathlib import Path
+from experiment import write_csv
+from ledger import read
+from ntt import SPECS, reverse, template
+
+
+def counts(q, t=None):
+    """Return a block's optimized AND/XOR counts, excluding its interface."""
+    graph, taps = template(q, t)
+    size = graph.stats(taps)
+    return size["AND"], size["XOR"]
+
+
+def breakdown(spec):
+    """Yield the input normalization and the p butterfly layers in order."""
+    name, n, q, root, stride, _ = spec
+    w, p = (q - 1).bit_length(), (n // stride).bit_length() - 1
+    a, x = counts(q)
+    yield dict(model=name, level=0, distinct=1, copies=n, twiddle_adds=0,
+               AND=n*a, XOR=n*x, gates=n*(a+x), raw=n*8*w)
+    for level in range(1, p+1):
+        h, r = 1 << (level-1), n >> level
+        a = x = steps = 0
+        for k in range(h, 2*h):
+            t = pow(root, reverse(k, p), q)
+            ca, cx = counts(q, t)
+            a += r*ca
+            x += r*cx
+            steps += r*(t.bit_length() + t.bit_count() - 2)
+        # Each multiplication step is a modular addition.
+        raw = steps*(13*w+5) + h*r*(31*w+7)
+        yield dict(model=name, level=level, distinct=h, copies=h*r,
+                   twiddle_adds=steps, AND=a, XOR=x, gates=a+x, raw=raw)
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path("."))
+    data = p.parse_args().out / "data"
+    expected = {r["model"]: r for r in read(data/"ntt.csv")}
+    result = []
+    for spec in SPECS:
+        rows = list(breakdown(spec))
+        for key in ("AND", "XOR", "gates"):
+            assert sum(r[key] for r in rows) == int(expected[spec[0]][key])
+        assert all(r["gates"] <= r["raw"] for r in rows)
+        result.extend(rows)
+    write_csv(data/"ntt_stages.csv", result)
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/figures.py}\label{src:figures}
+\code{series} formats CSV pairs as plot coordinates. \code{panel} creates a PGFPlots axis. \code{main} reads the two comparison datasets, writes TikZ source in \code{figures/} and optionally produces standalone vector PDFs.
+\begin{lstlisting}[language=Python]
+"""Generate vector growth figures from CSV; optionally compile them to PDF."""
+import argparse
+import subprocess
+import tempfile
+from pathlib import Path
+from ledger import read
+
+
+def series(rows, x, y, style, legend):
+    """Render one named series from measured CSV columns."""
+    coords = " ".join(f"({r[x]},{r[y]})" for r in rows)
+    return (r"\addplot+[" + style + "] coordinates {" + coords + "};\n"
+            + r"\addlegendentry{" + legend + "}\n")
+
+
+def panel(options, curves):
+    """Emit a PGFPlots axis with all curves."""
+    return (r"\begin{tikzpicture}\begin{axis}[" + options + "]\n"
+            + "".join(curves) + r"\end{axis}\end{tikzpicture}")
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out", type=Path, default=Path("."))
+    p.add_argument("--compile", action="store_true")
+    args = p.parse_args()
+    data, dst = args.out/"data", args.out/"figures"
+    dst.mkdir(parents=True, exist_ok=True)
+    base = (r"width=10.8cm,height=5.8cm,grid=major,grid style={gray!15},"
+            r"tick label style={font=\small},legend style={font=\small,"
+            r"draw=none,fill=white},legend pos=north west")
+    growth, parity = read(data/"growth.csv"), read(data/"parity.csv")
+    curves = [series([r for r in growth if r["kind"] == name], "n", "gates",
+                     style, name) for name, style in [
+                         ("variable taps","blue!70!black,mark=square*"),
+                         ("dense fixed","orange!80!black,mark=triangle*"),
+                         ("two taps","teal!80!black,mark=*")]]
+    g = panel(base + r",xmode=log,ymode=log,log basis x=2,log basis y=2,"
+              r"xtick={4,8,16,32,64},xticklabels={4,8,16,32,64},"
+              r"xlabel={Cyclic ring length $n$},ylabel={Boolean gates}", curves)
+    parity_plot = panel(base + r",ymode=log,log basis y=2,"
+                  r"xtick={1,2,4,6,8,10,12},xlabel={Input bits $k$},ylabel={CNF clauses}",
+                  [series(parity,"k","direct","orange!80!black,mark=triangle*",
+                          "Flat parity graph"),
+                   series(parity,"k","tseitin","blue!65!black,mark=*",
+                          "Definitional XOR tree")])
+    for name, figure in (("cyclic-growth",g),("parity-growth",parity_plot)):
+        (dst/(name+".tex")).write_text(figure+"\n", encoding="ascii")
+        if args.compile:
+            with tempfile.TemporaryDirectory() as temp:
+                tex = Path(temp)/(name+".tex")
+                tex.write_text(r"\documentclass[tikz,border=4pt]{standalone}"
+                               r"\usepackage{pgfplots}\pgfplotsset{compat=1.17}"
+                               r"\begin{document}" + figure + r"\end{document}")
+                subprocess.run(["tectonic","--outdir",str(dst.resolve()),str(tex)],
+                               check=True)
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/check.py}\label{src:check}
+\code{stream} reads ordinary, gzip, XZ or split-XZ input. \code{digest} measures and hashes uncompressed text. \code{main} checks all ten source listings and the large digests. With \code{--rerun} it also compares all data, plot sources and graphs to a second run.
+\begin{lstlisting}[language=Python]
+"""Check printed sources, published DIMACS and optional regenerated outputs."""
+import argparse
+import gzip
+import hashlib
+import lzma
+from pathlib import Path
+from ledger import read
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def stream(folder, model):
+    """Return an open binary stream. Parts belong to a single XZ archive."""
+    base = folder / "dimacs" / (model+".cnf")
+    if base.exists():
+        return base.open("rb")
+    xz = Path(str(base)+".xz")
+    if xz.exists():
+        return lzma.open(xz, "rb")
+    parts = sorted(xz.parent.glob(xz.name+".part*"))
+    if parts:
+        import io
+        assert [p.name for p in parts] == [xz.name+f".part{i}" for i in range(1,5)]
+        return lzma.open(io.BytesIO(b"".join(p.read_bytes() for p in parts)), "rb")
+    return gzip.open(str(base)+".gz", "rb")
+
+
+def digest(folder, model):
+    """Return byte count and SHA-256 of uncompressed DIMACS, header included."""
+    check, size = hashlib.sha256(), 0
+    with stream(folder, model) as source:
+        while block := source.read(1 << 20):
+            check.update(block)
+            size += len(block)
+    return size, check.hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rerun", type=Path)
+    fresh = parser.parse_args().rerun
+    # Check exact listing bodies, including the final source newline.
+    article = (ROOT/"Reducing_Post_Quantum_Cryptography_to_SAT.tex").read_text("utf8")
+    files = ["circuit", "models", "sponge", "experiment", "ntt", "ledger",
+             "stages", "figures", "check"]
+    sources = [ROOT/"src"/(s+".py") for s in files] + [ROOT/"formal"/"Graph.lean"]
+    for path in sources:
+        body = path.read_text("utf8")
+        assert article.count("\n"+body+"\\end"+"{lstlisting}") == 1, path
+    for row in read(ROOT/"data"/"ntt_audit.csv"):
+        assert digest(ROOT,row["model"]) == (int(row["bytes"]),row["sha256"])
+    print("All source listings and both large text digests match.")
+    if fresh:
+        assert fresh.resolve() != ROOT
+        for path in sorted((ROOT/"data").glob("*.csv")):
+            assert path.read_bytes() == (fresh/"data"/path.name).read_bytes(), path
+        for path in sorted((ROOT/"figures").glob("*.tex")):
+            assert path.read_bytes() == (fresh/"figures"/path.name).read_bytes(), path
+        for r in read(ROOT/"data"/"consolidated.csv"):
+            assert digest(ROOT,r["model"]) == digest(fresh,r["model"]), r["model"]
+        print("CSV tables, vector plot sources and all DIMACS streams match.")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{formal/Graph.lean}\label{src:Graph}
+The Lean types \code{Op}, \code{Tap} and \code{Step} specify the basis and signed references. \code{value}, \code{lookup}, \code{readTap} and \code{next} evaluate a step. \code{localCNF} evaluates the clauses, \code{run} returns the forward trace and \code{Trace} states its legality. The final three checks print the theorem signatures.
+\begin{lstlisting}[basicstyle=\leanmono\fontsize{7.7}{9.3}\selectfont,literate=]
+import Init
+
+namespace PublicGraph
+
+inductive Op where
+  | a | x
+
+def value : Op -> Bool -> Bool -> Bool
+  | .a, a, b => a && b
+  | .x, a, b => xor a b
+
+-- Signed tap into earlier wires. The environment is newest first.
+structure Tap where
+  index : Nat
+  flip : Bool
+
+def lookup : List Bool -> Nat -> Bool
+  | [], _ => false
+  | a :: _, 0 => a
+  | _ :: rest, n+1 => lookup rest n
+
+def readTap (e : List Bool) (t : Tap) : Bool :=
+  xor (lookup e t.index) t.flip
+
+structure Step where
+  op : Op
+  left : Tap
+  right : Tap
+
+def localCNF : Op -> Bool -> Bool -> Bool -> Bool
+  | .a, a, b, z =>
+    ((!a || !b || z) && (a || !z) && (b || !z))
+  | .x, a, b, z =>
+    ((a || b || !z) && (a || !b || z) &&
+     (!a || b || z) && (!a || !b || !z))
+
+theorem gate_iff (op : Op) (a b z : Bool) :
+    Iff (localCNF op a b z = true) (z = value op a b) := by
+  cases op <;> cases a <;> cases b <;> cases z <;> decide
+
+def next (g : Step) (e : List Bool) : Bool :=
+  value g.op (readTap e g.left) (readTap e g.right)
+
+def run : List Step -> List Bool -> List Bool
+  | [], _ => []
+  | g :: gs, e =>
+    let z := next g e
+    z :: run gs (z :: e)
+
+def Trace : List Step -> List Bool -> List Bool -> Prop
+  | [], _, zs => zs = []
+  | _ :: _, _, [] => False
+  | g :: gs, e, z :: zs =>
+    And (localCNF g.op (readTap e g.left) (readTap e g.right) z = true)
+        (Trace gs (z :: e) zs)
+
+-- The forward trace is the only legal trace for this input.
+theorem trace_iff (gs : List Step) (e zs : List Bool) :
+    Iff (Trace gs e zs) (zs = run gs e) := by
+  induction gs generalizing e zs with
+  | nil => rfl
+  | cons g gs ih =>
+    cases zs with
+    | nil => simp [Trace, run]
+    | cons z zs =>
+      change Iff (And _ (Trace gs (z :: e) zs))
+        (z :: zs = next g e :: run gs (next g e :: e))
+      rw [gate_iff, ih]
+      constructor
+      · rintro ⟨h, htail⟩
+        change z = next g e at h
+        subst z
+        rw [htail]
+      · intro h
+        cases h
+        exact ⟨rfl, rfl⟩
+
+-- Observable ports may be any projection, with fixed input in its closure.
+theorem graph_iff {W : Type} (gs : List Step) (e : List Bool)
+    (port : List Bool -> W) (y : W) :
+    Iff (Exists fun zs => And (Trace gs e zs) (port zs = y))
+        (port (run gs e) = y) := by
+  constructor
+  · rintro ⟨zs, ht, hy⟩
+    rw [(trace_iff gs e zs).mp ht] at hy
+    exact hy
+  · intro hy
+    exact ⟨run gs e, (trace_iff gs e _).mpr rfl, hy⟩
+
+#check gate_iff
+#check trace_iff
+#check graph_iff
+end PublicGraph
+\end{lstlisting}
+\end{document}
