@@ -38,7 +38,7 @@ inline W half(const W& t) {
 }
 inline Poly transform(Poly a,bool inverse=false) {
     for(int j=0;j<p;j++) {
-        int h=1<<(inverse?p-1-j:j), r=128/h;
+        int h=1<<(inverse?p-1-j:j), r=int(a.size())/(2*h);
         for(int b=0;b<h;b++) {
             int twist=power(root,rev(h+b));
             if(inverse) twist=power(2*twist%q,q-2);

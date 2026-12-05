@@ -61,18 +61,36 @@ def audit(source, exe, folder, label):
         yield row + list(stat[3:])
 
 
+def basis512(generator, exe, folder):
+    """Both commands consume only the fixed public Falcon polynomial."""
+    with sp.Popen([generator,"cnf",str(folder)],stdout=sp.PIPE,stderr=sp.PIPE) as p:
+        stat = measure(p.stdout)
+        row = p.stderr.read().decode("ascii").strip().split(",")
+        assert p.wait() == 0
+    assert tuple(map(int,(row[7],row[11],row[12]))) == stat[:3]
+    assert decode(folder/"falcon512.rg.xz",exe) == stat
+    print("falcon512",stat[3],"bytes checked",flush=True)
+    return row+list(stat[3:])
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("generator")
     p.add_argument("unpack")
     p.add_argument("folder", type=Path)
     p.add_argument("out", type=Path)
-    p.add_argument("--only", choices=LABELS)
+    p.add_argument("--only", choices=LABELS+["falcon512"])
+    p.add_argument("--falcon", help="path to the Falcon-512 predicate binary")
     a = p.parse_args()
     with a.out.open("w", newline="", encoding="ascii") as f:
         tab = csv.writer(f, lineterminator="\n")
         tab.writerow(COLUMNS)
-        for model in ([a.only] if a.only else LABELS):
+        labels = [a.only] if a.only else LABELS+(["falcon512"] if a.falcon else [])
+        for model in labels:
+            if model=="falcon512":
+                assert a.falcon
+                tab.writerow(basis512(a.falcon,a.unpack,a.folder))
+                continue
             tab.writerows(audit(a.generator,a.unpack,a.folder,model))
             f.flush()
 
