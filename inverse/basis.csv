@@ -1,0 +1,2 @@
+model,scope,inputs,outputs,pins,original,auxiliary,variables,AND,XOR,gates,clauses,literals,depth,bytes,sha256
+falcon_basis,toy,16,1,1,17,349,366,153,195,348,1243,3417,22,16851,2798883a3144c05360179f53d01ac0322cf6aa19514051c95359ad7ad8ac5784
