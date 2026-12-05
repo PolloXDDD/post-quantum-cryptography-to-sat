@@ -2,7 +2,9 @@
 
 [Read the paper (PDF)](Reducing_Post_Quantum_Cryptography_to_SAT.pdf) · [LaTeX source](Reducing_Post_Quantum_Cryptography_to_SAT.tex) · [BibTeX](references.bib) · [Consolidated measurements](data/consolidated.csv)
 
-This repository contains the source printed in the article, a Lean 4 proof of the gate and trace encoding, and reproducible measurements for public arithmetic and verification components in ten post-quantum schemes. The two complete 256-coefficient forward NTTs and the SLH-DSA-SHAKE-128 tree node have standard parameters. The remaining family examples use the parameters shown in the ledger.
+This study encodes candidate key and encapsulation witnesses compatible with fixed synthetic public observations. The revised paper opens with the inverse relations and their exact sizes. It also includes the component study covering ten post-quantum schemes, the Lean 4 gate and trace proofs, and the executable listings.
+
+[Public-data formulas and output guide](inverse/README.md) · [Exact inverse-instance counts and hashes](inverse/results.csv) · [A small, directly readable ML-KEM encapsulation CNF](inverse/kem_enc.small.cnf)
 
 ## Open the precomputed NTT graphs
 

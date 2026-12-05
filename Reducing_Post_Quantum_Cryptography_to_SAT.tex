@@ -60,6 +60,94 @@
 \tikzset{box/.style={draw=teal,rounded corners=2pt,fill=ice,align=center,
  minimum height=8mm,font=\small\sffamily,text=navy}, wire/.style={-{Stealth[length=2mm]},draw=navy,line width=.6pt}}
 \begin{document}
+\pagenumbering{roman}
+\thispagestyle{plain}
+\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
+\section*{Reducing Post-Quantum Cryptography to SAT}
+{\large\sffamily Inverse relations for synthetic public observations\par}
+\subsection*{Abstract}
+A public observation defines a set of compatible witnesses. We construct CNFs for examples from ML-KEM-512, ML-DSA-44, SLH-DSA-SHAKE-128f and Falcon-512. A satisfying assignment identifies one member of that set. The full ML-KEM encapsulation relation fixes a public key and ciphertext and exposes the internal encapsulation input and shared key. It contains 46,311,460 clauses. The six large formulas expand to 97,528,273,242 bytes of ASCII DIMACS. We measured the emitted text, compared independent serializations and used synthetic forward test vectors.
+
+\subsection*{What is being encoded?}
+Fix public parameters p, observed bits b, and a deterministic forward circuit C. Write its output as (O,J), where O is the observed field and J is the quantity to expose. Let w be a candidate seed or key component, r any other coins, and D the admissible domain.
+
+\begin{verbatim}
+R(w,k)  iff  there exists r in D(w) with C(p,w,r) = (b,k).
+\end{verbatim}
+Compile C with distinct output ports and both directions of each gate definition. Fix p by substitution, pin O to b and require the domain flag. Leave w, r and J symbolic. For each fixed candidate the gates have exactly one trace by induction on their topological order. The pin clauses accept that trace exactly when the candidate is compatible. Projecting out the trace and r therefore gives R.
+
+\subsection*{What would a solution establish?}
+For a nonempty feasible set, the original target is determined by the observation exactly when its value is constant across that set. To see necessity, choose two compatible executions with different target values. Both have identical public observations. Sufficiency follows because every compatible execution then supplies the same target. This issue is independent of solver speed.
+
+A signature verifier reads a public key, message and signature. Appending unused private-key variables gives every assignment to those variables. A signing-key question instead needs an explicit relation connecting a candidate key to the public evidence. An unknown application plaintext likewise needs the application encryption relation in addition to its encapsulation.
+
+\repolink\par
+\clearpage
+\thispagestyle{plain}
+\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
+\section*{What each observation fixes}
+{\large\sffamily Parameter sets, witness domains and identification limits\par}
+\subsection*{FIPS 203 / ML-KEM-512}
+kem\_enc fixes a valid synthetic public key and all 6,144 ciphertext bits. The 256 input bits are the internal message m used by encapsulation. The final 256 output ports expose the shared key K. The circuit computes the encapsulation randomness from m and the hash of the public key. Its satisfying assignments describe precisely the (m,K) pairs reproducing the observed ciphertext. An application message would require an additional ciphertext and decryption convention.
+
+kem\_key fixes the entire public key and leaves both 32-byte key-generation seeds d and z free. Public-key generation uses d. Changing z alters the serialized decapsulation key while leaving the public key and every honest encapsulation unchanged. Each feasible d is therefore compatible with all 2\textasciicircum{}256 choices of z.
+
+\subsection*{FIPS 204 / ML-DSA-44}
+dsa\_key leaves the 256-bit key-generation seed free, pins the 1,312-byte public key and requires sampler success. The observed public matrix seed can be expanded once because equality to the candidate seed field is also enforced. Each secret polynomial receives 512 XOF bytes. Stable compaction keeps accepted nibbles in order and a count flag requires at least 256 accepted values. The formula covers executions within that budget. FIPS 204 Appendix C specifies 481 bytes as the minimum allowable limit for this sampler.
+
+\subsection*{FIPS 205 / SLH-DSA-SHAKE-128f}
+slh\_key fixes the public seed and pins the complete 16-byte root. It computes all eight leaves of the top XMSS tree, their 35 Winternitz chains per leaf, and the internal hashes. SK.seed and SK.prf are free. SK.prf has no influence on the public root. slh\_r separately pins the 16-byte randomizer R from a deterministic synthetic signature with fixed message and context. This constrains SK.prf under the deterministic signing convention. It uses the signature prefix only.
+
+\subsection*{FN-DSA lineage / Falcon-512}
+falcon512 fixes a public polynomial and leaves 14,336 coefficient bits free. It checks invertibility of f, f*h = g modulo 12289, the integer NTRU determinant fG-gF = 12289 in the negacyclic ring, coefficient bounds and a squared-norm bound of 16,822 for (f,g). The determinant is checked modulo 8,380,417. Every coefficient of the difference has absolute value at most 4,043,777, so modular zero implies integer zero. This is a compatible algebraic basis relation. The original basis, generation distribution and full key-generation acceptance procedure are outside this predicate. NIST lists FIPS 206 as in development. The specification used here is Falcon v1.2.
+
+\clearpage
+\thispagestyle{plain}
+\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
+\section*{Exact counts and reproduction}
+{\large\sffamily Large pinned formulas, with separate interface ports\par}
+\begin{verbatim}
+Model          Variables       Gates          Clauses          Depth
+\end{verbatim}
+\begin{verbatim}
+kem_enc          12,687,840    12,681,183       46,311,460       6,908
+\end{verbatim}
+\begin{verbatim}
+kem_key           9,680,056     9,673,143       35,381,658       3,875
+\end{verbatim}
+\begin{verbatim}
+dsa_key          76,971,821    76,961,067      280,032,200      25,346
+\end{verbatim}
+\begin{verbatim}
+slh_key         675,847,233   675,846,848    2,532,418,177       3,962
+\end{verbatim}
+\begin{verbatim}
+slh_r               149,505       149,248          559,617         164
+\end{verbatim}
+\begin{verbatim}
+falcon512        72,171,235    72,156,897      261,741,064      14,777
+\end{verbatim}
+\subsection*{Counting convention}
+For i free input bits, o distinct output ports, A AND gates, X XOR gates and u pinned output ports, the variable count is i+o+1+A+X. The emitted CNF has 1+3A+4X+2o+u clauses and 1+7A+12X+4o+u literal occurrences. The added units enforce public observations or domain checks. Depth is measured to an observed or exposed port.
+
+\subsection*{Files and validation}
+The inverse directory contains the fixed public fixtures, directly readable small CNFs and relative gate records for the six large instances. The records expand deterministically to DIMACS. The unpacker requires only a C++17 compiler. The examples use only published synthetic fixtures. The direct serializer and separate decoder were compared by counts, expanded byte length and SHA-256. Exact values for both sizes appear in inverse/results.csv. No SAT solving is part of these measurements.
+
+\begin{verbatim}
+g++ -std=c++17 -O3 src/unpack.cpp -o unpack
+\end{verbatim}
+\begin{verbatim}
+xz -dc inverse/kem_enc.rg.xz | ./unpack > kem_enc.cnf
+\end{verbatim}
+The resulting ML-KEM file has 1,215,419,879 bytes. In this file IDs 2 through 257 represent m in little-endian bit order within each byte. There are 6,144 pinned ciphertext ports and 256 exposed shared-key ports. The reader can check the output against the ledger. For a small, directly inspectable instance see inverse/kem\_enc.small.cnf.
+
+The five three-bit controls restrict all other active input bits to zero and omit independent unused seed fields. They cover eight inputs per relation. The Falcon degree-two control separately covers all 65,536 assignments to its coefficient bits. The large Falcon predicate was also checked against a public synthetic PQClean fixture, four admissible rotations and four altered bases. The Lean theorems in the main text establish gate, trace and projection semantics. Their scope excludes end-to-end conformance of the C++ compiler.
+
+The following 36 pages retain the original component study and its source listings. The final appendix prints the source files for the pinned instances and their text audit.
+
+\clearpage
+\pagenumbering{arabic}
+
 \thispagestyle{plain}
 \strap{RESEARCH PREPRINT\hfill BOOLEAN REPRESENTATIONS\quad / \quad 2026}
 \par\noindent{\color{teal}\rule{\linewidth}{1.3pt}}
@@ -1675,7 +1763,996 @@ def main():
                 tex = Path(temp)/(name+".tex")
                 tex.write_text(r"\documentclass[tikz,border=4pt]{standalone}"
                                r"\usepackage{pgfplots}\pgfplotsset{compat=1.17}"
-                               r"\begin{document}" + figure + r"\end{document}")
+                               r"\begin{document}" + figure + r"\clearpage\section{Public-data relation implementations}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/emit.hpp}}{src/emit.hpp}}
+\begin{lstlisting}[language=C++]
+// C++17. Signed wires carry depth and eight forward test bits.
+#pragma once
+#include <algorithm>
+#include <array>
+#include <cassert>
+#include <charconv>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <stdexcept>
+#include <string>
+#include <vector>
+#ifdef NDEBUG
+#error This experiment requires assertions.
+#endif
+using namespace std;
+using I = int64_t;
+using Bytes = vector<unsigned char>;
+
+// Buffered DIMACS syntax and little-endian 32-bit blocks for compact storage.
+struct Sink {
+    char buffer[1<<16], *p = buffer;
+    void flush() {
+        size_t n = p-buffer;
+        if (fwrite(buffer,1,n,stdout)!=n) throw runtime_error("short write");
+        p = buffer;
+    }
+    void space() { if (p > buffer+sizeof(buffer)-256) flush(); }
+    void num(int x) { p=to_chars(p,p+16,x).ptr; *p++=' '; }
+    void cl(int a, int b=0, int c=0) {
+        num(a); if(b) num(b); if(c) num(c); *p++='0'; *p++='\n';
+    }
+    void gate(bool x,int z,int a,int b) {
+        space();
+        if(x) { cl(a,b,-z); cl(a,-b,z); cl(-a,b,z); cl(-a,-b,-z); }
+        else { cl(-a,-b,z); cl(a,-z); cl(b,-z); }
+    }
+    void port(int y,int t,int pin) {
+        space(); cl(-y,t); cl(y,-t);
+        if(pin!=2) cl(pin?y:-y);
+    }
+    void word(uint32_t v) {
+        space(); for(int j=0;j<4;j++) { *p++=char(v&255); v>>=8; }
+    }
+    void end() { flush(); if(fflush(stdout)) throw runtime_error("write failure"); }
+};
+struct Bit {
+    int id, d, v;
+    Bit operator-() const { return {-id,d,v^255}; }
+};
+using W = vector<Bit>;
+const Bit T{1,0,255}, F{-1,0,0};
+struct Stats {
+    I i=0,o=0,a=0,x=0,pins=0,d=0;
+    I gates() const { return a+x; }
+    I vars() const { return 1+i+o+gates(); }
+    I clauses() const { return 1+3*a+4*x+2*o+pins; }
+    I literals() const { return 1+7*a+12*x+4*o+pins; }
+    void header(bool packed) const {
+        if(packed) printf("RG1 %lld %lld %lld %lld %lld\n",(long long)i,
+            (long long)o,(long long)a,(long long)x,(long long)pins);
+        else printf("p cnf %lld %lld\n1 0\n",(long long)vars(),(long long)clauses());
+    }
+};
+struct Net {
+    Stats m;
+    Sink sink;
+    bool small, put, packed;
+    array<Bit,256> table{};
+    W input,out;
+    vector<int> pin;
+    Net(int active,int inert,bool tiny,bool write,bool binary)
+        : small(tiny),put(write),packed(binary) {
+        m.i=tiny?3:active+inert;
+        table[0]=F; table[255]=T;
+        for(int j=0;j<active;j++) {
+            // Full mode keeps every active bit symbolic even on zero tests.
+            int v=j==0?170:j==1?204:j==2?240:0;
+            Bit b{2+j,0,v};
+            input.push_back(tiny && j>=3 ? F:b);
+            if(j<3) { table[v]=b; table[v^255]=-b; }
+        }
+    }
+    Bit gate(bool x,Bit a,Bit b) {
+        if(abs(a.id)==1) {
+            if(x) return a.id>0?-b:b;
+            return a.id>0?b:F;
+        }
+        if(abs(b.id)==1) {
+            if(x) return b.id>0?-a:a;
+            return b.id>0?a:F;
+        }
+        if(a.id==b.id) return x?F:a;
+        if(a.id==-b.id) return x?T:F;
+        int v=x?(a.v^b.v):(a.v&b.v);
+        if(small && table[v].id) return table[v];
+        (x?m.x:m.a)++;
+        assert(m.i+1+m.gates() < (1LL<<30));
+        int z=int(m.i+1+m.gates());
+        Bit r{z,1+max(a.d,b.d),v};
+        if(small) { table[v]=r; table[255^v]=-r; }
+        if(put && packed) {
+            sink.word(4u*(z-abs(a.id))+2*(a.id<0)+x);
+            sink.word(2u*(z-abs(b.id))+(b.id<0));
+        } else if(put) sink.gate(x,z,a.id,b.id);
+        return r;
+    }
+    void bind(Bit tap,int target) {
+        out.push_back(tap); pin.push_back(target);
+        m.d=max(m.d,I(tap.d)); m.o++; m.pins+=target!=2;
+    }
+    void finish() {
+        if(!put) return;
+        for(int j=0;j<int(out.size());j++) {
+            int y=int(m.i+2+m.gates()+j),t=out[j].id;
+            if(packed) {
+                sink.word(2u*abs(t)+(t<0)); sink.word(pin[j]);
+            } else sink.port(y,t,pin[j]);
+        }
+        sink.end();
+    }
+};
+inline Net* c;
+inline Bit X(Bit a,Bit b) { return c->gate(true,a,b); }
+inline Bit A(Bit a,Bit b) { return c->gate(false,a,b); }
+inline Bit pick(Bit s,Bit a,Bit b) { return X(b,A(s,X(a,b))); }
+inline W cat(W a,const W& b) { a.insert(a.end(),b.begin(),b.end()); return a; }
+inline W slice(const W& a,int start,int length) {
+    assert(start>=0 && start+length<=int(a.size()));
+    return W(a.begin()+start,a.begin()+start+length);
+}
+inline W fixedbits(int k,int w) {
+    W out; for(int j=0;j<w;j++) out.push_back((k>>j)&1?T:F); return out;
+}
+inline W bytes(const Bytes& b) {
+    W out; for(int t:b) out=cat(move(out),fixedbits(t,8)); return out;
+}
+inline int get(const Bytes& v,int j) { return v.at(j/8)>>(j%8)&1; }
+inline W choose(Bit e,W a,const W& b) {
+    for(int i=0;i<int(a.size());i++) a[i]=pick(e,a[i],b[i]);
+    return a;
+}
+inline W add(W a,const W& b,bool sub=false,bool keep=false) {
+    Bit carry=sub?T:F;
+    for(int j=0;j<int(a.size());j++) {
+        Bit u=a[j],v=sub?-b[j]:b[j],p=X(u,v);
+        a[j]=X(p,carry);
+        if(keep || j+1<int(a.size())) {
+            Bit gen=A(u,v),prop=A(p,carry); carry=X(gen,prop);
+        }
+    }
+    if(keep) a.push_back(carry);
+    return a;
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/hashes.hpp}}{src/hashes.hpp}}
+\begin{lstlisting}[language=C++]
+// FIPS 202 round. Compute the round constants from the eight-bit LFSR.
+#pragma once
+#include "emit.hpp"
+inline int at(int x,int y,int z) { return 64*(5*(y%5)+x%5)+(z%64); }
+inline void perm(W& a) {
+    const int r[5][5]={{0,36,3,41,18},{1,44,10,45,2},{62,6,43,15,61},
+                        {28,55,25,21,56},{27,20,39,8,14}};
+    Bit h[5][64],b[1600]; uint8_t l=1;
+    for(int j=0;j<24;j++) {
+        for(int x=0;x<5;x++) for(int z=0;z<64;z++) {
+            Bit p=X(a[at(x,0,z)],a[at(x,1,z)]);
+            Bit q=X(a[at(x,2,z)],a[at(x,3,z)]);
+            h[x][z]=X(X(p,q),a[at(x,4,z)]);
+        }
+        for(int x=0;x<5;x++) for(int z=0;z<64;z++) {
+            Bit d=X(h[(x+4)%5][z],h[(x+1)%5][(z+63)%64]);
+            for(int y=0;y<5;y++)
+                b[at(y,2*x+3*y,z+r[x][y])]=X(d,a[at(x,y,z)]);
+        }
+        for(int x=0;x<5;x++) for(int y=0;y<5;y++) for(int z=0;z<64;z++)
+            a[at(x,y,z)]=X(b[at(x,y,z)],A(-b[at(x+1,y,z)],b[at(x+2,y,z)]));
+        for(int i=0;i<7;i++) {
+            if(l&1) a[(1<<i)-1]=-a[(1<<i)-1];
+            l=uint8_t((l<<1)^((l&128)?0x71:0));
+        }
+    }
+}
+// Default SHAKE256. SHA3-512 uses rate 72 and the delimiter 6.
+inline W hashbits(W msg,int n,int rate=136,int suffix=31) {
+    assert(msg.size()%8==0);
+    msg=cat(move(msg),fixedbits(suffix,8));
+    int r=8*rate;
+    msg.resize(((msg.size()+r-1)/r)*r,F); msg.back()=-msg.back();
+    W a(1600,F),out;
+    for(int j=0;j<int(msg.size());j+=r) {
+        for(int i=0;i<r;i++) a[i]=X(a[i],msg[j+i]);
+        perm(a);
+    }
+    for(int j=0;j<n*8;j+=r) {
+        if(j) perm(a);
+        out=cat(move(out),slice(a,0,min(n*8-j,r)));
+    }
+    return out;
+}
+// SLH-DSA-SHAKE-128f. Fixed all-zero public seed, top layer 21, tree 0.
+inline W addressed(int kind,int pair,int chain,int step,const W& v) {
+    Bytes p(16,0);
+    for(int k:{21,0,0,0,kind,pair,chain,step})
+        for(int s:{24,16,8,0}) p.push_back((k>>s)&255);
+    return hashbits(cat(bytes(p),v),16);
+}
+inline W slhroot() {
+    vector<W> level;
+    for(int leaf=0;leaf<8;leaf++) {
+        W ends;
+        for(int chain=0;chain<35;chain++) {
+            W b=addressed(5,leaf,chain,0,c->input);
+            for(int t=0;t<15;t++) b=addressed(0,leaf,chain,t,b);
+            ends=cat(move(ends),b);
+        }
+        level.push_back(addressed(1,leaf,0,0,ends));
+    }
+    for(int h=1;h<=3;h++) {
+        for(int j=0;j<(8>>h);j++)
+            level[j]=addressed(2,0,h,j,cat(level[2*j],level[2*j+1]));
+    }
+    return level[0];
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/lattices.hpp}}{src/lattices.hpp}}
+\begin{lstlisting}[language=C++]
+// Fixed public NTT matrices. Keep seed expansion, noise and rounding symbolic.
+#pragma once
+#include "fixtures.hpp"
+#include "hashes.hpp"
+using Poly=vector<W>;
+inline int q,w,root,stride,p;
+inline void setup(bool kem) {
+    q=kem?3329:8380417; w=kem?12:23; root=kem?17:1753;
+    stride=kem?2:1; p=kem?7:8;
+}
+inline int power(I a,int k) {
+    I y=1;
+    for(;k;k>>=1,a=a*a%q) if(k&1) y=y*a%q;
+    return int(y);
+}
+inline int rev(int x) {
+    int v=0; for(int j=0;j<p;j++) {v=2*v+(x&1); x>>=1;} return v;
+}
+inline W K(int a) {return fixedbits(a,w);}
+// Conditional reduction; save the comparison when producing quotient digits.
+inline W red(W a,Bit* flag=nullptr) {
+    W d=add(a,fixedbits(q,int(a.size())),true,true);
+    Bit b=d.back(); if(flag) *flag=b;
+    d.resize(w); a.resize(w); return choose(b,d,a);
+}
+inline W sum(const W& a,const W& b) { return red(add(a,b,false,true)); }
+inline W diff(const W& a,const W& b) { return sum(a,add(K(q),b,true)); }
+inline W times(const W& y,int v) {
+    W r=K(0);
+    for(int j=w-1;j>=0;j--) {
+        r=sum(r,r); if((v>>j)&1) r=sum(r,y);
+    }
+    return r;
+}
+// Halving is exact after adding q for odd residues.
+inline W half(const W& t) {
+    return slice(add(t,choose(t[0],K(q),K(0)),false,true),1,w);
+}
+inline Poly transform(Poly a,bool inverse=false) {
+    for(int j=0;j<p;j++) {
+        int h=1<<(inverse?p-1-j:j), r=int(a.size())/(2*h);
+        for(int b=0;b<h;b++) {
+            int twist=power(root,rev(h+b));
+            if(inverse) twist=power(2*twist%q,q-2);
+            for(int i=2*r*b;i<2*r*b+r;i++) {
+                W x=a[i],y=a[i+r];
+                if(inverse) {
+                    a[i]=half(sum(x,y)); a[i+r]=times(diff(x,y),twist);
+                } else {
+                    W t=times(y,twist); a[i]=sum(x,t); a[i+r]=diff(x,t);
+                }
+            }
+        }
+    }
+    return a;
+}
+inline Poly pluspoly(Poly a,const Poly& b) {
+    for(int i=0;i<256;i++) a[i]=sum(a[i],b[i]);
+    return a;
+}
+inline Poly mul(const vector<int>& a,const Poly& y) {
+    Poly v(256);
+    for(int i=0;i<256;i+=stride) {
+        v[i]=times(y[i],a[i]);
+        if(stride==2) {
+            int r=power(root,2*rev(i/2)+1);
+            W t=times(y[i+1],a[i+1]*r%q);
+            v[i]=sum(v[i],t);
+            W l=times(y[i],a[i+1]), h=times(y[i+1],a[i]);
+            v[i+1]=sum(l,h);
+        }
+    }
+    return v;
+}
+// FIPS 203 centered binomial samples. Each popcount fits in two bits.
+inline Poly cbd(const W& seed,int nonce,int eta) {
+    W b=hashbits(cat(seed,fixedbits(nonce,8)),64*eta); Poly out;
+    for(int i=0;i<256;i++) {
+        W pos(2,F),neg(2,F);
+        for(int j=0;j<eta;j++) {
+            pos=add(pos,{b[2*i*eta+j],F});
+            neg=add(neg,{b[(2*i+1)*eta+j],F});
+        }
+        pos.resize(w,F); neg.resize(w,F); out.push_back(diff(pos,neg));
+    }
+    return out;
+}
+inline W flatten(const Poly& a) {
+    W v; for(const auto& x:a) v=cat(move(v),x); return v;
+}
+inline W kem_key(const Bytes& pk) {
+    setup(true); Bytes rho(pk.end()-32,pk.end());
+    W g=hashbits(cat(c->input,fixedbits(2,8)),64,72,6);
+    W sig=slice(g,256,256), out;
+    Poly s[2];
+    for(int i=0;i<2;i++) s[i]=transform(cbd(sig,i,3));
+    for(int i=0;i<2;i++) {
+        Poly t=transform(cbd(sig,i+2,3));
+        for(int j=0;j<2;j++) t=pluspoly(t,mul(matrix(rho,i,j,true),s[j]));
+        out=cat(move(out),flatten(t));
+    }
+    return cat(out,slice(g,0,256));  // rho is checked by the final pins
+}
+inline W compress(W x,int d) {
+    W out(d,F);
+    for(int j=d-1;j>=0;j--) x=red(cat(W{F},x),&out[j]);
+    Bit high=add(x,K((q+1)/2),true,true).back();
+    W round(d,F); round[0]=high; return add(out,round);
+}
+inline W kem_enc(const Bytes& pk,W& extra) {
+    setup(true); Bytes rho(pk.end()-32,pk.end());
+    W g=hashbits(cat(c->input,bytes(Hpk(pk))),64,72,6);
+    W coins=slice(g,256,256),out; extra=slice(g,0,256);
+    Poly y[2];
+    for(int j=0;j<2;j++) y[j]=transform(cbd(coins,j,3));
+    for(int i=0;i<=2;i++) {
+        Poly u(256,K(0));
+        for(int j=0;j<2;j++) {
+            vector<int> a(256,0);
+            if(i!=2) a=matrix(rho,j,i,true);
+            else for(int k=0;k<256;k++) for(int b=0;b<12;b++)
+                a[k]|=get(pk,(256*j+k)*12+b)<<b;
+            u=pluspoly(u,mul(a,y[j]));
+        }
+        u=transform(u,true);
+        u=pluspoly(u,cbd(coins,2+i,2));
+        for(int k=0;k<256;k++) {
+            if(i==2) u[k]=sum(u[k],choose(c->input[k],K((q+1)/2),K(0)));
+            out=cat(move(out),compress(u[k],i==2?4:10));
+        }
+    }
+    return out;
+}
+
+// Compact a candidate interval into valid three-bit digits and trailing zeros.
+struct Chunk { W count; vector<W> digits; };
+inline Chunk compact(const W& data,int first,int len) {
+    if(len==1) {
+        W v=slice(data,4*first,4);
+        Bit ok=-A(A(A(v[0],v[1]),v[2]),v[3]);
+        // v mod 5: subtract 10 once and 5 once. Invalid 15 maps to 0.
+        for(int j:{10,5}) {
+            W d=add(v,fixedbits(j,4),true,true);
+            v=choose(d.back(),slice(d,0,4),v);
+        }
+        return {{ok},{slice(v,0,3)}};
+    }
+    int h=len/2;
+    Chunk l=compact(data,first,h),r=compact(data,first+h,h);
+    r.digits.resize(len,W(3,F));
+    // Shift the right sequence by the variable length of the left sequence.
+    for(int b=0;b<int(l.count.size());b++)
+        for(int i=len-1;i>=0;i--) {
+            W s=i<(1<<b)?W(3,F):r.digits[i-(1<<b)];
+            r.digits[i]=choose(l.count[b],s,r.digits[i]);
+        }
+    for(int i=0;i<h;i++) for(int j=0;j<3;j++)
+        r.digits[i][j]=X(r.digits[i][j],l.digits[i][j]);
+    r.count=add(l.count,r.count,false,true);
+    return r;
+}
+inline Poly bounded(const W& seed,int nonce,Bit& ready) {
+    // Exactly 1024 nibbles per polynomial, eta=2. Fail closed on exhaustion.
+    W b=hashbits(cat(seed,fixedbits(nonce,16)),512);
+    Chunk s=compact(b,0,1024);
+    ready=A(ready,-A(A(-s.count[8],-s.count[9]),-s.count[10]));
+    Poly out;
+    for(int i=0;i<256;i++) {
+        s.digits[i].resize(w,F);
+        out.push_back(diff(K(2),s.digits[i]));
+    }
+    return out;
+}
+inline W dsa_key(const Bytes& pk,Bit& ready) {
+    setup(false); Bytes rho(pk.begin(),pk.begin()+32);
+    W g=hashbits(cat(c->input,bytes({4,4})),128);
+    W sig=slice(g,256,512),out=slice(g,0,256);
+    Poly s[4];
+    for(int i=0;i<4;i++) s[i]=transform(bounded(sig,i,ready));
+    for(int i=0;i<4;i++) {
+        Poly t(256,K(0));
+        for(int j=0;j<4;j++) t=pluspoly(t,mul(matrix(rho,i,j,false),s[j]));
+        t=transform(t,true);
+        t=pluspoly(t,bounded(sig,i+4,ready));
+        for(auto u:t) out=cat(move(out),slice(add(u,K(4095)),13,10));
+    }
+    return out;
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/fixtures.hpp}}{src/fixtures.hpp}}
+\begin{lstlisting}[language=C++]
+// Separate synthetic public data from independent forward-vector generation.
+#pragma once
+#include "emit.hpp"
+#include <openssl/evp.h>
+#include <openssl/params.h>
+#include <openssl/err.h>
+inline void must(bool ok) {
+    if(!ok) { ERR_print_errors_fp(stderr); throw runtime_error("OpenSSL fixture"); }
+}
+struct Test { Bytes pk, observed, other; };
+inline Test fixture(string name,int j) {
+    bool kem=name=="kem_key" || name=="kem_enc";
+    bool dsa=name=="dsa_key";
+    const char* alg=kem?"ML-KEM-512":dsa?"ML-DSA-44":"SLH-DSA-SHAKE-128f";
+    Bytes seed(kem?64:dsa?32:48,0);
+    if(name!="kem_enc") seed[name=="slh_r"?16:0]=j;
+    auto g=EVP_PKEY_CTX_new_from_name(nullptr,alg,nullptr);
+    must(g && EVP_PKEY_keygen_init(g)>0);
+    OSSL_PARAM test[]={OSSL_PARAM_construct_octet_string("seed",seed.data(),seed.size()),
+                       OSSL_PARAM_construct_end()};
+    must(EVP_PKEY_CTX_set_params(g,test)>0);
+    EVP_PKEY* key=nullptr;
+    must(EVP_PKEY_generate(g,&key)>0); EVP_PKEY_CTX_free(g);
+    size_t n=kem?800:dsa?1312:32, got=0;
+    Test t; t.pk.resize(n);
+    must(EVP_PKEY_get_octet_string_param(key,"pub",t.pk.data(),n,&got)>0 && got==n);
+    t.observed=t.pk;
+    if(name=="kem_enc") {
+        Bytes coin(32,0); coin[0]=j;
+        OSSL_PARAM p[]={OSSL_PARAM_construct_octet_string("ikme",coin.data(),32),
+                        OSSL_PARAM_construct_end()};
+        auto e=EVP_PKEY_CTX_new_from_pkey(nullptr,key,nullptr);
+        must(e && EVP_PKEY_encapsulate_init(e,p)>0);
+        size_t a=768,b=32; t.observed.resize(a); t.other.resize(b);
+        must(EVP_PKEY_encapsulate(e,t.observed.data(),&a,t.other.data(),&b)>0);
+        must(a==768 && b==32); EVP_PKEY_CTX_free(e);
+    }
+    if(name=="slh_key") t.observed.erase(t.observed.begin(),t.observed.begin()+16);
+    if(name=="slh_r") {
+        int one=1;
+        OSSL_PARAM p[]={OSSL_PARAM_construct_int("deterministic",&one),
+                        OSSL_PARAM_construct_end()};
+        auto e=EVP_MD_CTX_new(); must(e);
+        must(EVP_DigestSignInit_ex(e,nullptr,nullptr,nullptr,nullptr,key,p)>0);
+        size_t len=17088; Bytes sig(len); unsigned char msg='Q';
+        must(EVP_DigestSign(e,sig.data(),&len,&msg,1)>0 && len==sig.size());
+        EVP_MD_CTX_free(e);
+        t.observed.assign(sig.begin(),sig.begin()+16);
+    }
+    EVP_PKEY_free(key); return t;
+}
+// Public constants are specialized from the observed public key.
+inline Bytes Hpk(const Bytes& p) {
+    Bytes h(32); unsigned int n;
+    must(EVP_Digest(p.data(),p.size(),h.data(),&n,EVP_sha3_256(),nullptr)>0);
+    assert(n==32); return h;
+}
+inline vector<int> matrix(const Bytes& rho,int row,int col,bool kem) {
+    Bytes in=rho,bytes(4095); in.push_back(col); in.push_back(row);
+    auto e=EVP_MD_CTX_new(); must(e);
+    must(EVP_DigestInit_ex(e,EVP_shake128(),nullptr)>0);
+    must(EVP_DigestUpdate(e,in.data(),in.size())>0);
+    must(EVP_DigestFinalXOF(e,bytes.data(),bytes.size())>0); EVP_MD_CTX_free(e);
+    vector<int> a;
+    for(size_t j=0;j<bytes.size() && a.size()<256;j+=3) {
+        int v=bytes[j]+256*bytes[j+1]+65536*bytes[j+2];
+        if(kem) {
+            if((v&4095)<3329) a.push_back(v&4095);
+            if((v>>12)<3329) a.push_back(v>>12);
+        } else if((v&8388607)<8380417) a.push_back(v&8388607);
+    }
+    assert(a.size()>=256); a.resize(256); return a;
+}
+
+// The public-only path reads a named synthetic fixture, with no seed or oracle.
+#include <fstream>
+#include <map>
+#include <sstream>
+inline Test published(string base,string name) {
+    const map<string,string> sums={
+        {"dsa_key",
+         "04d58e9f5a83bc43c0144baa1153b8268fb5a740171207835509c9145ce8151a"},
+        {"kem_enc",
+         "ab0bc88ede07c1ef23649575e8296207d89a2c2cc35bacd6713ef9008ae833ec"},
+        {"kem_key",
+         "cdb53be1edbb437222459039a01a812c86220e0ab731f77c6bb03625c6cba0ed"},
+        {"slh_key",
+         "2e1db51647257aee376a2d92918c0ce524dbd29616a7e5ffa28dab4eb9546556"},
+        {"slh_r",
+         "4f22e32a334b4b0bd267db8c057e194abe00ebd6e8630755ce815c54d4655911"},
+    };
+    ifstream f(base+"/"+name+".public",ios::binary);
+    if(!f) throw runtime_error("missing fixture");
+    string raw((istreambuf_iterator<char>(f)),istreambuf_iterator<char>());
+    auto hex=[](string s) {
+        Bytes v;
+        for(size_t j=0;j<s.size();j+=2) v.push_back(stoi(s.substr(j,2),nullptr,16));
+        return v;
+    };
+    if(Hpk(Bytes(raw.begin(),raw.end()))!=hex(sums.at(name)))
+        throw runtime_error("not the published synthetic fixture");
+    istringstream in(raw); string a,b,x,y;
+    in>>a>>x>>b>>y; assert(a=="pk" && b=="observed");
+    return {hex(x),hex(y),{}};
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/inverse.cpp}}{src/inverse.cpp}}
+\begin{lstlisting}[language=C++]
+// Fixed synthetic observations. Full mode never specializes on the test bits.
+#include "fixtures.hpp"
+#include "hashes.hpp"
+#include "lattices.hpp"
+#include <iostream>
+Stats build(string name,bool tiny,bool put,bool pack,const vector<Test>& tests) {
+    int active=name.substr(0,3)=="slh"?128:256;
+    int inert=name=="kem_key"?256:name=="slh_key"?128:0;
+    Net net(active,inert,tiny,put,pack); c=&net;
+    W observed,extra; Bit ready=T;
+    auto pk=tests.at(0).pk;
+    if(name=="slh_key") observed=slhroot();
+    if(name=="slh_r") {
+        Bytes tail(18,0); tail.push_back('Q');
+        observed=hashbits(cat(c->input,bytes(tail)),16);
+    }
+    if(name=="kem_key") observed=kem_key(pk);
+    if(name=="kem_enc") observed=kem_enc(pk,extra);
+    if(name=="dsa_key") observed=dsa_key(pk,ready);
+    assert(observed.size()==8*tests[0].observed.size());
+    assert(extra.size()==(name=="kem_enc"?256u:0u));
+    // Check all public output bits except those specialized on a different rho.
+    for(int j=0;tests.size()==8 && j<8;j++) {
+        const auto& t=tests[j];
+        int begin=name=="kem_key"?768*8:0;
+        bool lattice=name=="kem_key" || name=="dsa_key";
+        bool same=!lattice || equal(pk.begin()+begin/8,pk.begin()+begin/8+32,
+                                     t.pk.begin()+begin/8);
+        assert((ready.v>>j)&1);
+        for(int i=0;i<int(observed.size());i++)
+            if(same || (i>=begin && i<begin+256))
+                assert(((observed[i].v>>j)&1)==get(t.observed,i));
+        for(int i=0;i<int(extra.size());i++)
+            assert(((extra[i].v>>j)&1)==get(t.other,i));
+    }
+    for(int i=0;i<int(observed.size());i++) c->bind(observed[i],get(tests[0].observed,i));
+    for(auto t:extra) c->bind(t,2);
+    if(name=="dsa_key") c->bind(ready,1);
+    c->finish(); return net.m;
+}
+int main(int argc,char** argv) {
+    if(argc!=4 && argc!=5) {
+        cerr<<"inverse {kem_key,kem_enc,dsa_key,slh_key,slh_r} "
+              "{tiny,full} {count,cnf,pack,public} [public-folder]\n";
+        return 2;
+    }
+    string name=argv[1],scope=argv[2],mode=argv[3];
+    if(name!="kem_key" && name!="kem_enc" && name!="dsa_key" &&
+       name!="slh_key" && name!="slh_r") return 2;
+    if(scope!="tiny" && scope!="full") return 2;
+    if(mode!="count" && mode!="cnf" && mode!="pack" && mode!="public") return 2;
+    vector<Test> ts;
+    if(argc==5) ts.push_back(published(argv[4],name));
+    else for(int j=0;j<8;j++) ts.push_back(fixture(name,j));
+    if(mode=="public") {
+        printf("pk "); for(auto t:ts[0].pk) printf("%02x",int(t));
+        printf("\nobserved "); for(auto t:ts[0].observed) printf("%02x",int(t));
+        printf("\n"); return 0;
+    }
+    bool tiny=scope=="tiny",pack=mode=="pack";
+    Stats m=build(name,tiny,false,pack,ts);
+    cerr<<name<<","<<scope<<","<<m.i<<","<<m.o<<","<<m.pins<<","<<m.i+m.o
+        <<","<<1+m.gates()<<","<<m.vars()<<","<<m.a<<","<<m.x<<","<<m.gates()
+        <<","<<m.clauses()<<","<<m.literals()<<","<<m.d<<"\n";
+    if(mode!="count") {
+        m.header(pack);
+        Stats t=build(name,tiny,true,pack,ts);
+        assert(m.vars()==t.vars() && m.clauses()==t.clauses() && m.d==t.d);
+    }
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/unpack.cpp}}{src/unpack.cpp}}
+\begin{lstlisting}[language=C++]
+// Decode relative gate records into ordinary pinned DIMACS. No crypto library.
+#include "emit.hpp"
+uint32_t word() {
+    unsigned char b[4]; if(fread(b,1,4,stdin)!=4) throw runtime_error("truncated");
+    return b[0]+256u*b[1]+65536u*b[2]+16777216u*b[3];
+}
+int signed_id(int id,int neg,int last) {
+    if(id<1 || id>last) throw runtime_error("invalid edge");
+    return neg?-id:id;
+}
+int main() {
+    long long i,o,a,x,h;
+    if(scanf("RG1 %lld %lld %lld %lld %lld",&i,&o,&a,&x,&h)!=5 ||
+       getchar()!='\n') return 1;
+    for(auto t:{i,o,a,x,h}) if(t<0 || t>=(1LL<<30)) return 1;
+    Stats m{i,o,a,x,h};
+    if(m.vars()>=(1LL<<30) || h>o) return 1;
+    m.header(false); Sink sink; int z=int(i+1);
+    for(I j=0;j<m.gates();j++) {
+        ++z;
+        uint32_t u=word(),v=word();
+        int lhs=signed_id(z-int(u>>2),u&2,z-1);
+        int rhs=signed_id(z-int(v>>1),v&1,z-1);
+        if(u&1) --x; else --a;
+        sink.gate(u&1,z,lhs,rhs);
+    }
+    for(int j=1;j<=o;j++) {
+        uint32_t u=word(),v=word();
+        int t=signed_id(int(u>>1),u&1,z);
+        if(v>2) return 1;
+        h-=v!=2; sink.port(z+j,t,int(v));
+    }
+    if(a || x || h || getchar()!=EOF || ferror(stdin)) return 1;
+    sink.end();
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/falcon.cpp}}{src/falcon.cpp}}
+\begin{lstlisting}[language=C++]
+// Falcon-512 algebraic basis predicate. This is not a key-generation circuit.
+#include "lattices.hpp"
+#include <iostream>
+#ifdef TEST_FALCON
+extern "C" void test_falcon(int8_t*,uint16_t*);
+#endif
+using Matrix=array<Poly,4>;
+inline Bit all(W u) {
+    while(u.size()>1) {
+        W v; for(size_t i=1;i<u.size();i+=2) v.push_back(A(u[i-1],u[i]));
+        if(u.size()%2) v.push_back(u.back());
+        u=move(v);
+    }
+    return u.at(0);
+}
+inline Bit eq(const W& a,const W& b) {
+    W v; for(size_t j=0;j<a.size();j++) v.push_back(-X(a[j],b[j]));
+    return all(v);
+}
+// Evaluate each signed polynomial at the 512 roots of T^512+1.
+inline Poly image(const Poly& f) {
+    Poly x;
+    for(W u:f) {
+        int t=1<<(u.size()-1);
+        W hi=choose(u.back(),K(q-t),K(0));
+        u.pop_back(); u.resize(w,F); x.push_back(add(u,hi));
+    }
+    return transform(x);
+}
+inline W variable_product(const W& a,const W& b) {
+    W r=K(0);
+    for(int i=w-1;i>=0;i--) {
+        r=sum(r,r);
+        r=sum(r,choose(b[i],a,K(0)));
+    }
+    return r;
+}
+inline W square6(W a) {
+    W u=choose(a[5],add(W(6,F),a,true),a),r(21,F);
+    for(int i=0;i<6;i++) {
+        W row(21,F); for(int j=0;j<6;j++) row[i+j]=A(u[i],u[j]);
+        r=add(r,row);
+    }
+    return r;
+}
+inline void field(int modulus,int bits,int zeta) {
+    q=modulus; w=bits; root=zeta; stride=1; p=9;
+    assert(power(root,512)==q-1);
+}
+Bit relation(const vector<int>& h) {
+    Matrix f; W checks; Poly norm; int offset=0;
+    for(int j=0;j<4;j++) for(int i=0;i<512;i++) {
+        int b=j<2?6:8;
+        W v=slice(c->input,offset,b); offset+=b;
+        checks.push_back(-eq(v,fixedbits(1<<(b-1),b)));
+        if(j<2) norm.push_back(square6(v));
+        f[j].push_back(v);
+    }
+    for(int n=1024;n>1;n/=2)
+        for(int i=0;i<n/2;i++) norm[i]=add(norm[2*i],norm[2*i+1]);
+    checks.push_back(add(fixedbits(16822,21),norm[0],true,true).back());
+    field(12289,14,49);
+    Poly a=image(f[0]),b=image(f[1]);
+    for(int i=0;i<512;i++) {
+        int z=power(root,2*rev(i)+1),t=0;
+        for(int j=511;j>=0;j--) t=(t*z+h[j])%q;
+        checks.push_back(-eq(a[i],K(0)));
+        checks.push_back(eq(times(a[i],t),b[i]));
+    }
+    field(8380417,23,10730);
+    for(auto& v:f) v=image(v);
+    for(int i=0;i<512;i++) {
+        W lhs=variable_product(f[0][i],f[3][i]);
+        W rhs=variable_product(f[1][i],f[2][i]);
+        checks.push_back(eq(lhs,sum(rhs,K(12289))));
+    }
+    return all(checks);
+}
+Stats run(const vector<int>& h,bool emit,bool packed) {
+    Net net(512*(6+6+8+8),0,false,emit,packed); c=&net;
+#ifdef TEST_FALCON
+    // Four ring rotations preserve the equations. Flipping G[0] breaks them.
+    int8_t t[2048]; uint16_t pub[512]; test_falcon(t,pub);
+    assert(equal(h.begin(),h.end(),pub));
+    for(auto& bit:c->input) bit.v=0;
+    for(int j=0;j<8;j++) {
+        int id=0;
+        for(int k=0;k<4;k++) for(int i=0;i<512;i++) {
+            int pos=i+(k<2?-(j%4):j%4);
+            int u=t[512*k+(pos+512)%512]*((pos<0 || pos>=512)?-1:1);
+            unsigned x=unsigned(u);
+            if(j>=4 && k==3 && i==0) x^=1;
+            for(int l=0;l<(k<2?6:8);l++) c->input[id++].v|=((x>>l)&1)<<j;
+        }
+    }
+#endif
+    Bit ok=relation(h);
+#ifdef TEST_FALCON
+    assert(ok.v==15);
+#endif
+    net.bind(ok,1); net.finish(); return net.m;
+}
+int main(int argc,char** argv) {
+    if(argc!=3) return 2;
+    string mode=argv[1];
+#ifdef TEST_FALCON
+    if(mode=="public") {
+        int8_t t[2048]; uint16_t pub[512]; test_falcon(t,pub);
+        for(int j:pub) cout<<j<<"\n";
+        return 0;
+    }
+#endif
+    if(mode!="cnf" && mode!="pack" && mode!="count") return 2;
+    ifstream f(string(argv[2])+"/falcon512.public",ios::binary);
+    string raw((istreambuf_iterator<char>(f)),istreambuf_iterator<char>());
+    string sum;
+    for(int j:Hpk(Bytes(raw.begin(),raw.end()))) {
+        char s[3]; snprintf(s,sizeof(s),"%02x",j); sum+=s;
+    }
+    assert(sum=="9200faa8f45d0f16211f6ba28a463c7197f8a749cdbbf685bdfdbf7c510c9758");
+    vector<int> h(512); istringstream buf(raw);
+    for(int& t:h) {buf>>t; assert(buf && t>=0 && t<12289);}
+    bool pack=mode=="pack";
+    Stats m=run(h,false,pack);
+    cerr<<"falcon512,basis,"<<m.i<<",1,1,"<<m.i+1<<","<<1+m.gates()
+        <<","<<m.vars()<<","<<m.a<<","<<m.x<<","<<m.gates()<<","<<m.clauses()
+        <<","<<m.literals()<<","<<m.d<<"\n";
+    if(mode!="count") {
+        m.header(pack); Stats b=run(h,true,pack);
+        assert(b.gates()==m.gates() && b.clauses()==m.clauses());
+    }
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/fixture_f.c}}{src/fixture\_f.c}}
+\begin{lstlisting}[language=C]
+/* Optional forward test only. Link against the documented PQClean revision.
+   All-zero test entropy is public. Only the public polynomial is exported. */
+#include "inner.h"
+void test_falcon(int8_t *components, uint16_t *h) {
+    uint8_t seed[48] = {0};
+    union { uint64_t alignment; uint8_t buf[FALCON_KEYGEN_TEMP_9]; } tmp;
+    inner_shake256_context sc;
+    inner_shake256_init(&sc);
+    inner_shake256_inject(&sc,seed,sizeof(seed));
+    inner_shake256_flip(&sc);
+    PQCLEAN_FALCON512_CLEAN_keygen(&sc, components, components+512,
+                                   components+1024,components+1536,h,9,tmp.buf);
+    inner_shake256_ctx_release(&sc);
+}
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/audit.py}}{src/audit.py}}
+\begin{lstlisting}[language=Python]
+"""Audit direct and reconstructed DIMACS streams without writing expanded files."""
+import argparse
+import csv
+import hashlib
+import io
+import subprocess as sp
+from pathlib import Path
+
+LABELS = "kem_enc kem_key dsa_key slh_key slh_r".split()
+COLUMNS = ("model scope inputs outputs pins original auxiliary variables AND XOR "
+           "gates clauses literals depth bytes sha256").split()
+
+
+def measure(stream):
+    """Each literal in our syntax is followed by one space, each clause by LF."""
+    h = stream.readline()
+    p, kind, variables, clauses = h.split()
+    assert (p, kind) == (b"p", b"cnf")
+    digest = hashlib.sha256(h)
+    size, lines, lits = len(h), 0, 0
+    while chunk := stream.read(1 << 20):
+        size += len(chunk)
+        lines += chunk.count(b"\n")
+        lits += chunk.count(b" ")
+        digest.update(chunk)
+    assert lines == int(clauses)
+    return int(variables), lines, lits, size, digest.hexdigest()
+
+
+def decode(path, exe):
+    """Independently stream the archive through the relative-record decoder."""
+    with sp.Popen(["xz", "-dc", str(path)], stdout=sp.PIPE) as z:
+        with sp.Popen([exe], stdin=z.stdout, stdout=sp.PIPE) as p:
+            z.stdout.close()
+            info = measure(p.stdout)
+            assert p.wait() == 0
+        assert z.wait() == 0
+    return info
+
+
+def audit(source, exe, folder, label):
+    """Check public data, restricted text and every byte of both full streams."""
+    call = [source, label]
+    pub = sp.check_output(call + ["full", "public"])
+    assert pub == (folder/(label+".public")).read_bytes()
+    for scope in ("tiny", "full"):
+        with sp.Popen(call + [scope, "cnf"], stdout=sp.PIPE, stderr=sp.PIPE) as p:
+            if scope == "tiny":
+                raw = p.stdout.read()
+                assert raw == (folder/(label+".small.cnf")).read_bytes()
+                stat = measure(io.BytesIO(raw))
+            else:
+                stat = measure(p.stdout)
+            message = p.stderr.read().decode("ascii")
+            assert p.wait() == 0, message
+        row = message.strip().split(",")
+        assert tuple(map(int, (row[7], row[11], row[12]))) == stat[:3]
+        if scope == "full":
+            assert decode(folder/(label+".rg.xz"), exe) == stat
+        print(label, scope, stat[3], "bytes checked", flush=True)
+        yield row + list(stat[3:])
+
+
+def basis512(generator, exe, folder):
+    """Both commands consume only the fixed public Falcon polynomial."""
+    with sp.Popen([generator,"cnf",str(folder)],stdout=sp.PIPE,stderr=sp.PIPE) as p:
+        stat = measure(p.stdout)
+        row = p.stderr.read().decode("ascii").strip().split(",")
+        assert p.wait() == 0
+    assert tuple(map(int,(row[7],row[11],row[12]))) == stat[:3]
+    assert decode(folder/"falcon512.rg.xz",exe) == stat
+    print("falcon512",stat[3],"bytes checked",flush=True)
+    return row+list(stat[3:])
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("generator")
+    p.add_argument("unpack")
+    p.add_argument("folder", type=Path)
+    p.add_argument("out", type=Path)
+    p.add_argument("--only", choices=LABELS+["falcon512"])
+    p.add_argument("--falcon", help="path to the Falcon-512 predicate binary")
+    a = p.parse_args()
+    with a.out.open("w", newline="", encoding="ascii") as f:
+        tab = csv.writer(f, lineterminator="\n")
+        tab.writerow(COLUMNS)
+        labels = [a.only] if a.only else LABELS+(["falcon512"] if a.falcon else [])
+        for model in labels:
+            if model=="falcon512":
+                assert a.falcon
+                tab.writerow(basis512(a.falcon,a.unpack,a.folder))
+                continue
+            tab.writerows(audit(a.generator,a.unpack,a.folder,model))
+            f.flush()
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/basis.py}}{src/basis.py}}
+\begin{lstlisting}[language=Python]
+"""Degree-two Falcon-lineage basis predicate, exclusively a small model."""
+import argparse
+import tempfile
+from pathlib import Path
+from circuit import Circuit, ONE, ZERO, const, plus, minus
+from experiment import verify_dimacs, write_csv
+from audit import measure, COLUMNS
+
+
+def lift(x):
+    """Integer represented by two two's-complement bits."""
+    return (x & 1) - (x & 2)
+
+
+def table(c, a, b, rule):
+    """Shannon expansion on four wires of a public local predicate."""
+    row = [ONE if rule(lift(j), lift(j >> 2)) else ZERO for j in range(16)]
+    for t in a+b:
+        row = [c.mux(t, r, l) for l, r in zip(row[::2], row[1::2])]
+    return row[0]
+
+
+def pair(c, u, v):
+    """Product in Z[T]/(T^2+1), using 6-bit signed coefficient arithmetic."""
+    def times(a,b):
+        extended = a + [a[1]]*4
+        lo = [c.land(x,b[0]) for x in extended]
+        hi = [ZERO] + [c.land(x,b[1]) for x in extended[:5]]
+        return minus(c,lo,hi)
+    return [minus(c,times(u[0],v[0]),times(u[1],v[1])),
+            plus(c,times(u[0],v[1]),times(u[1],v[0]))]
+
+
+def construct():
+    """Expose f,g,F,G in that order. All eight coefficients are unknown."""
+    c = Circuit(16)
+    f,g,F,G = [[c.x[j:j+2],c.x[j+2:j+4]] for j in range(0,16,4)]
+    rules = [table(c,*f,lambda a,b: (a*a+b*b)%5 != 0)]
+    for u,v in zip(f,g):
+        rules.append(table(c,u,v,lambda a,b: (3*a-b)%5 == 0))
+    for u,v,k in zip(pair(c,f,G),pair(c,g,F),(5,0)):
+        rules += [b if t==ONE else -b for b,t in zip(minus(c,u,v),const(k,6))]
+    ok = ONE
+    for v in rules:
+        ok = c.land(ok,v)
+    return c,[ok]
+
+
+def oracle(t):
+    """Independent integer determinant and modular checks."""
+    a,b,d,e,u,v,r,s = [lift(t>>(2*i)) for i in range(8)]
+    unit = (a+2*b)%5 != 0 and (a-2*b)%5 != 0
+    public = (3*a-d)%5 == (3*b-e)%5 == 0
+    det = (a*r-b*s-d*u+e*v, a*s+b*r-d*v-e*u)
+    return int(unit and public and det==(5,0))
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument("--out",type=Path,default=Path("inverse"))
+    d = p.parse_args().out
+    d.mkdir(parents=True,exist_ok=True)
+    c,out = construct()
+    m = c.stats(out)
+    assert oracle(2 + (3 << 4) + (1 << 8) + (2 << 12)) == 1
+    # Exhaust the unpinned Boolean output. Pinning retains precisely true rows.
+    with tempfile.TemporaryDirectory() as t:
+        path = Path(t)/"test.cnf"
+        with path.open("w",encoding="ascii") as f:
+            c.dimacs(out,f)
+        assert verify_dimacs(path,("Falcon","basis",16,None),m,range(65536),oracle)==65536
+    m["clauses"] += 1
+    m["literals"] += 1
+    dst = d/"falcon_basis.cnf"
+    with dst.open("w",encoding="ascii",newline="\n") as f:
+        f.write(f"p cnf {m['variables']} {m['clauses']}\n")
+        for cl in c.clauses(out):
+            f.write(" ".join(map(str,cl))+" 0\n")
+        f.write(f"{m['variables']} 0\n")
+    with dst.open("rb") as f:
+        v,clauses,lits,n,h = measure(f)
+    assert (v,clauses,lits) == (m["variables"],m["clauses"],m["literals"])
+    m.update(model="falcon_basis",scope="toy",pins=1,bytes=n,sha256=h)
+    write_csv(d/"basis.csv",[{k:m[k] for k in COLUMNS}])
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\end{document}")
                 subprocess.run(["tectonic","--outdir",str(dst.resolve()),str(tex)],
                                check=True)
 
