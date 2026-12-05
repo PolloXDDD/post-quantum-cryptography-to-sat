@@ -1,0 +1,16 @@
+id,family,model,operation,parameters,inputs,outputs,original,auxiliary,variables,clauses,literals,AND,XOR,gates,depth,cases,coverage,time_upper,stored_space_upper,code,proof
+B,ML-KEM,butterfly,modular butterfly,q=5;twist=2,6,6,12,87,99,327,907,30,56,86,18,64,exhaustive,w,w,models.butterfly,semantics; soundness; completeness; unique extension; count
+R,ML-DSA,residual,challenge residual,q=5;A=3;d=t1=1,4,3,7,70,77,258,716,25,44,69,26,16,exhaustive,w,w,models.residual,semantics; soundness; completeness; unique extension; count
+F,FN-DSA (Falcon),falcon,centered norm predicate,q=5;h=2;c=1;bound=2,3,1,4,132,136,473,1307,54,77,131,37,8,exhaustive,w^2,w^2,models.falcon,semantics; soundness; completeness; unique extension; count
+D,FrodoKEM,frodo,matrix dot product,"w=3;column=(1,3)",6,3,9,14,23,55,149,4,9,13,5,64,exhaustive,w,w,models.frodo,semantics; soundness; completeness; unique extension; count
+N,NTRU,ntru,cyclic difference,n=3;w=2;h=1-X,6,6,12,16,28,70,190,3,12,15,3,64,exhaustive,nw,nw,models.ntru,semantics; soundness; completeness; unique extension; count
+S,Classic McEliece,syndrome,syndrome and weight,r=2;n=5;t=2,5,3,8,23,31,86,232,9,13,22,7,32,exhaustive,D_H+n log(n+1),D_H+n log(n+1),models.syndrome,semantics; soundness; completeness; unique extension; count
+H,HQC,hqc,first encryption component,n=3;h=1+X,6,3,9,7,16,31,85,0,6,6,2,64,exhaustive,n(1+d_h),n(1+d_h),models.cyclic,semantics; soundness; completeness; unique extension; count
+I,BIKE,bike,first ciphertext component,n=3;h=1+X,6,3,9,7,16,31,85,0,6,6,2,64,exhaustive,n(1+d_h),n(1+d_h),models.cyclic,semantics; soundness; completeness; unique extension; count
+T,SLH-DSA,tree_node,SHAKE tree node,free child bits=1;direction=1,3,128,131,138063,138194,517482,1482142,35023,103039,138062,159,8,exhaustive,R b_lane,R b_lane,sponge.tree_node,semantics; soundness; completeness; unique extension; count
+W,SLH-DSA,tree_full,SHAKE tree node,free child bits=128;direction=1,257,128,385,151361,151746,567169,1624193,38528,112832,151360,168,9,vectors,R b_lane,R b_lane,sponge.tree_node,semantics; soundness; completeness; unique extension; count
+Q,UOV,quadratic,public quadratic,GF(16);variables=2;outputs=1,8,4,12,73,85,269,741,28,44,72,7,256,exhaustive,m^2,m^2,models.quadratic,semantics; soundness; completeness; unique extension; count
+C1,NTT control,control2,forward NTT control,N=2;q=5;s=1,6,6,12,87,99,327,907,30,56,86,18,64,exhaustive,N p w^2,N p w^2,ntt.transform,semantics; soundness; completeness; unique extension; count
+C2,NTT control,control4,forward NTT control,N=4;q=5;s=2,12,12,24,173,197,653,1813,60,112,172,18,4096,exhaustive,N p w^2,N p w^2,ntt.transform,semantics; soundness; completeness; unique extension; count
+K,ML-KEM,ntt203,full forward NTT,N=256;q=3329;s=2,3072,3072,6144,1310625,1316769,4776505,13379097,472136,838488,1310624,2716,4,vectors,N p w^2,N p w^2,ntt.transform,semantics; soundness; completeness; unique extension; count
+A,ML-DSA,ntt204,full forward NTT,N=256;q=8380417;s=1,5888,5888,11776,5734412,5746188,20832440,58251580,2116981,3617430,5734411,11103,4,vectors,N p w^2,N p w^2,ntt.transform,semantics; soundness; completeness; unique extension; count

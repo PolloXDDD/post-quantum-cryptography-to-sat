@@ -1,0 +1,16 @@
+Lean 4 verification record for Graph.lean
+
+Source SHA-256     aabab59ca2d3e400c628e778e66aa7b058af09c90935ec7d85ceea1aa6440bc6
+Compiler version   4.28.0-pre, Release, wasm32-unknown-emscripten
+Compiler commit    38f3c0c45b8df6da2652faff6dcaa15afb5a6981
+Compiler result    exit status 0, compiled module
+Dependency         Lean Init
+Checked names      PublicGraph.gate_iff
+                   PublicGraph.trace_iff
+                   PublicGraph.graph_iff
+
+To recheck with a local Lean 4 installation, run lean formal/Graph.lean.
+The proof covers Boolean gate definitions, a sequence of signed-tap steps
+and a projection of the trace. Python identifier allocation, serialization,
+arithmetic lowerings and cryptographic specifications are outside this proof.
+The manuscript gives separate mathematical arguments and executable checks.

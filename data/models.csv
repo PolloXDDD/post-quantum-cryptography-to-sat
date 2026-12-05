@@ -1,0 +1,12 @@
+family,model,mode,inputs,outputs,original,auxiliary,variables,AND,XOR,gates,clauses,literals,depth,cases,coverage
+ML-KEM,butterfly,share,6,6,12,87,99,30,56,86,327,907,18,64,exhaustive
+ML-DSA,residual,share,4,3,7,70,77,25,44,69,258,716,26,16,exhaustive
+FN-DSA (Falcon),falcon,share,3,1,4,132,136,54,77,131,473,1307,37,8,exhaustive
+FrodoKEM,frodo,share,6,3,9,14,23,4,9,13,55,149,5,64,exhaustive
+NTRU,ntru,share,6,6,12,16,28,3,12,15,70,190,3,64,exhaustive
+Classic McEliece,syndrome,share,5,3,8,23,31,9,13,22,86,232,7,32,exhaustive
+HQC,hqc,share,6,3,9,7,16,0,6,6,31,85,2,64,exhaustive
+BIKE,bike,share,6,3,9,7,16,0,6,6,31,85,2,64,exhaustive
+SLH-DSA,tree_node,share,3,128,131,138063,138194,35023,103039,138062,517482,1482142,159,8,exhaustive
+SLH-DSA,tree_full,share,257,128,385,151361,151746,38528,112832,151360,567169,1624193,168,9,vectors
+UOV,quadratic,share,8,4,12,73,85,28,44,72,269,741,7,256,exhaustive
