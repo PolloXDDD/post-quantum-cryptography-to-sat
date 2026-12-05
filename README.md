@@ -24,6 +24,7 @@ Run from the repository root with Python 3.10 or newer and assertions enabled.
 python3 src/experiment.py --out .
 python3 src/ntt.py --out . --audit-large --emit all
 python3 src/ledger.py --out .
+python3 src/stages.py --out .
 python3 src/figures.py --out . --compile
 lean formal/Graph.lean
 tectonic Reducing_Post_Quantum_Cryptography_to_SAT.tex
