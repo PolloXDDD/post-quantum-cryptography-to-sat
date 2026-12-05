@@ -4,6 +4,18 @@
 
 This repository contains the source printed in the article, a Lean 4 proof of the gate and trace encoding, and reproducible measurements for public arithmetic and verification components in ten post-quantum schemes. The two complete 256-coefficient forward NTTs and the SLH-DSA-SHAKE-128 tree node have standard parameters. The remaining family examples use the parameters shown in the ledger.
 
+## Open the precomputed NTT graphs
+
+The formulas in `dimacs/` expose all input and output bits. The larger XZ archive is split into four consecutive parts. Join them in numerical order before decompressing. On a Unix-like system with xz and sha256sum installed, run
+
+```sh
+xz -dc dimacs/ntt203.cnf.xz > ntt203.cnf
+cat dimacs/ntt204.cnf.xz.part[1-4] | xz -dc > ntt204.cnf
+sha256sum ntt203.cnf ntt204.cnf
+```
+
+Compare the two hashes with [data/ntt_audit.csv](data/ntt_audit.csv). The input is the decompressed ASCII file including the header and final newline. `tree_node.cnf.gz` and `tree_full.cnf.gz` use gzip. The eleven smaller DIMACS instances are ordinary text.
+
 ## Reproduce
 
 Run from the repository root with Python 3.10 or newer and assertions enabled.
