@@ -1,0 +1,52 @@
+name: Build research PDF
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Reducing_Post_Quantum_Cryptography_to_SAT.tex'
+      - '.github/workflows/build-paper.yml'
+permissions:
+  contents: write
+concurrency:
+  group: paper-main
+  cancel-in-progress: true
+jobs:
+  compile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+          sparse-checkout: |
+            Reducing_Post_Quantum_Cryptography_to_SAT.tex
+            Reducing_Post_Quantum_Cryptography_to_SAT.pdf
+          sparse-checkout-cone-mode: false
+      - name: Install XeLaTeX
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-science texlive-pictures fonts-dejavu poppler-utils
+      - name: Compile twice
+        run: |
+          xelatex -interaction=nonstopmode -halt-on-error Reducing_Post_Quantum_Cryptography_to_SAT.tex
+          xelatex -interaction=nonstopmode -halt-on-error Reducing_Post_Quantum_Cryptography_to_SAT.tex
+      - name: Validate PDF
+        run: |
+          pdfinfo Reducing_Post_Quantum_Cryptography_to_SAT.pdf
+          pdftotext -layout Reducing_Post_Quantum_Cryptography_to_SAT.pdf paper.txt
+          test "$(grep -Ec '^[[:space:]]*Abstract[[:space:]]*$' paper.txt)" = 1
+          grep -F 'Kaoru Aguilera Katayama' paper.txt
+          grep -F '6 December 2026' paper.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: research-paper
+          path: Reducing_Post_Quantum_Cryptography_to_SAT.pdf
+      - name: Publish compiled PDF
+        if: github.ref == 'refs/heads/main'
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add Reducing_Post_Quantum_Cryptography_to_SAT.pdf
+          if ! git diff --cached --quiet; then
+            git commit -m "Rebuild consolidated research PDF"
+            git push origin HEAD:main
+          fi
