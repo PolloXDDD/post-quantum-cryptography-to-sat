@@ -16,8 +16,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
+          ref: main
           fetch-depth: 1
           sparse-checkout: |
             Reducing_Post_Quantum_Cryptography_to_SAT.tex
@@ -36,7 +37,7 @@ jobs:
           test "$(grep -Ec '^[[:space:]]*Abstract[[:space:]]*$' paper.txt)" = 1
           grep -F 'Kaoru Aguilera Katayama' paper.txt
           grep -F '6 December 2026' paper.txt
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: research-paper
           path: Reducing_Post_Quantum_Cryptography_to_SAT.pdf
