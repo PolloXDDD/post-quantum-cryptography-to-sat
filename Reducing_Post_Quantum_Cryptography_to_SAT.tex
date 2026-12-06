@@ -15,14 +15,14 @@
 \definecolor{codebg}{HTML}{F7F9FA}
 \newcommand{\repourl}{https://github.com/PolloXDDD/post-quantum-cryptography-to-sat}
 \newcommand{\repolink}{\href{\repourl}{\texttt{github.com/PolloXDDD/post-quantum-cryptography-to-sat}}}
-\hypersetup{pdftitle={Reducing Post-Quantum Cryptography to SAT},pdfauthor={PolloXDDD},colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered=true}
+\hypersetup{pdftitle={Reducing Post-Quantum Cryptography to SAT},pdfauthor={Kaoru Aguilera Katayama},colorlinks=true,linkcolor=teal,citecolor=teal,urlcolor=teal,bookmarksnumbered=true}
 \setlength{\parindent}{0pt}\setlength{\parskip}{4.3pt}
 \linespread{1.06}\raggedbottom
 \setlength{\emergencystretch}{1.5em}
 \pagestyle{fancy}\fancyhf{}
 \fancyhead[L]{\footnotesize\sffamily\color{slate}Reducing Post-Quantum Cryptography to SAT}
 \fancyhead[R]{\footnotesize\sffamily\color{teal}Public computations}
-\fancyfoot[L]{\footnotesize\sffamily\color{slate}\href{\repourl}{PolloXDDD}\quad/\quad Research preprint}
+\fancyfoot[L]{\footnotesize\sffamily\color{slate}\href{\repourl}{Kaoru Aguilera Katayama}\quad/\quad Research preprint}
 \fancyfoot[R]{\sffamily\bfseries\color{navy}\thepage}
 \renewcommand{\headrulewidth}{0.35pt}
 \titleformat{\section}{\Large\sffamily\bfseries\color{navy}}{\textcolor{teal}{\thesection}}{.6em}{}
@@ -60,92 +60,6 @@
 \tikzset{box/.style={draw=teal,rounded corners=2pt,fill=ice,align=center,
  minimum height=8mm,font=\small\sffamily,text=navy}, wire/.style={-{Stealth[length=2mm]},draw=navy,line width=.6pt}}
 \begin{document}
-\pagenumbering{roman}
-\thispagestyle{plain}
-\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
-\section*{Reducing Post-Quantum Cryptography to SAT}
-{\large\sffamily Inverse relations for synthetic public observations\par}
-\subsection*{Abstract}
-A public observation defines a set of compatible witnesses. We construct CNFs for examples from ML-KEM-512, ML-DSA-44, SLH-DSA-SHAKE-128f and Falcon-512. A satisfying assignment identifies one member of that set. The full ML-KEM encapsulation relation fixes a public key and ciphertext and exposes the internal encapsulation input and shared key. It contains 46,311,460 clauses. The six large formulas expand to 97,528,273,242 bytes of ASCII DIMACS. We measured the emitted text, compared independent serializations and used synthetic forward test vectors.
-
-\subsection*{What is being encoded?}
-Fix public parameters p, observed bits b, and a deterministic forward circuit C. Write its output as (O,J), where O is the observed field and J is the quantity to expose. Let w be a candidate seed or key component, r any other coins, and D the admissible domain.
-
-\begin{verbatim}
-R(w,k)  iff  there exists r in D(w) with C(p,w,r) = (b,k).
-\end{verbatim}
-Compile C with distinct output ports and both directions of each gate definition. Fix p by substitution, pin O to b and require the domain flag. Leave w, r and J symbolic. For each fixed candidate the gates have exactly one trace by induction on their topological order. The pin clauses accept that trace exactly when the candidate is compatible. Projecting out the trace and r therefore gives R.
-
-\subsection*{What would a solution establish?}
-For a nonempty feasible set, the original target is determined by the observation exactly when its value is constant across that set. To see necessity, choose two compatible executions with different target values. Both have identical public observations. Sufficiency follows because every compatible execution then supplies the same target. This issue is independent of solver speed.
-
-A signature verifier reads a public key, message and signature. Appending unused private-key variables gives every assignment to those variables. A signing-key question instead needs an explicit relation connecting a candidate key to the public evidence. An unknown application plaintext likewise needs the application encryption relation in addition to its encapsulation.
-
-\repolink\par
-\clearpage
-\thispagestyle{plain}
-\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
-\section*{What each observation fixes}
-{\large\sffamily Parameter sets, witness domains and identification limits\par}
-\subsection*{FIPS 203 / ML-KEM-512}
-kem\_enc fixes a valid synthetic public key and all 6,144 ciphertext bits. The 256 input bits are the internal message m used by encapsulation. The final 256 output ports expose the shared key K. The circuit computes the encapsulation randomness from m and the hash of the public key. Its satisfying assignments describe precisely the (m,K) pairs reproducing the observed ciphertext. An application message would require an additional ciphertext and decryption convention.
-
-kem\_key fixes the entire public key and leaves both 32-byte key-generation seeds d and z free. Public-key generation uses d. Changing z alters the serialized decapsulation key while leaving the public key and every honest encapsulation unchanged. Each feasible d is therefore compatible with all 2\textasciicircum{}256 choices of z.
-
-\subsection*{FIPS 204 / ML-DSA-44}
-dsa\_key leaves the 256-bit key-generation seed free, pins the 1,312-byte public key and requires sampler success. The observed public matrix seed can be expanded once because equality to the candidate seed field is also enforced. Each secret polynomial receives 512 XOF bytes. Stable compaction keeps accepted nibbles in order and a count flag requires at least 256 accepted values. The formula covers executions within that budget. FIPS 204 Appendix C specifies 481 bytes as the minimum allowable limit for this sampler.
-
-\subsection*{FIPS 205 / SLH-DSA-SHAKE-128f}
-slh\_key fixes the public seed and pins the complete 16-byte root. It computes all eight leaves of the top XMSS tree, their 35 Winternitz chains per leaf, and the internal hashes. SK.seed and SK.prf are free. SK.prf has no influence on the public root. slh\_r separately pins the 16-byte randomizer R from a deterministic synthetic signature with fixed message and context. This constrains SK.prf under the deterministic signing convention. It uses the signature prefix only.
-
-\subsection*{FN-DSA lineage / Falcon-512}
-falcon512 fixes a public polynomial and leaves 14,336 coefficient bits free. It checks invertibility of f, f*h = g modulo 12289, the integer NTRU determinant fG-gF = 12289 in the negacyclic ring, coefficient bounds and a squared-norm bound of 16,822 for (f,g). The determinant is checked modulo 8,380,417. Every coefficient of the difference has absolute value at most 4,043,777, so modular zero implies integer zero. This is a compatible algebraic basis relation. The original basis, generation distribution and full key-generation acceptance procedure are outside this predicate. NIST lists FIPS 206 as in development. The specification used here is Falcon v1.2.
-
-\clearpage
-\thispagestyle{plain}
-\noindent\strap{PUBLIC-DATA RELATIONS\hfill 5 DECEMBER 2026}
-\section*{Exact counts and reproduction}
-{\large\sffamily Large pinned formulas, with separate interface ports\par}
-\begin{verbatim}
-Model          Variables       Gates          Clauses          Depth
-\end{verbatim}
-\begin{verbatim}
-kem_enc          12,687,840    12,681,183       46,311,460       6,908
-\end{verbatim}
-\begin{verbatim}
-kem_key           9,680,056     9,673,143       35,381,658       3,875
-\end{verbatim}
-\begin{verbatim}
-dsa_key          76,971,821    76,961,067      280,032,200      25,346
-\end{verbatim}
-\begin{verbatim}
-slh_key         675,847,233   675,846,848    2,532,418,177       3,962
-\end{verbatim}
-\begin{verbatim}
-slh_r               149,505       149,248          559,617         164
-\end{verbatim}
-\begin{verbatim}
-falcon512        72,171,235    72,156,897      261,741,064      14,777
-\end{verbatim}
-\subsection*{Counting convention}
-For i free input bits, o distinct output ports, A AND gates, X XOR gates and u pinned output ports, the variable count is i+o+1+A+X. The emitted CNF has 1+3A+4X+2o+u clauses and 1+7A+12X+4o+u literal occurrences. The added units enforce public observations or domain checks. Depth is measured to an observed or exposed port.
-
-\subsection*{Files and validation}
-The inverse directory contains the fixed public fixtures, directly readable small CNFs and relative gate records for the six large instances. The records expand deterministically to DIMACS. The unpacker requires only a C++17 compiler. The examples use only published synthetic fixtures. The direct serializer and separate decoder were compared by counts, expanded byte length and SHA-256. Exact values for both sizes appear in inverse/results.csv. No SAT solving is part of these measurements.
-
-\begin{verbatim}
-g++ -std=c++17 -O3 src/unpack.cpp -o unpack
-\end{verbatim}
-\begin{verbatim}
-xz -dc inverse/kem_enc.rg.xz | ./unpack > kem_enc.cnf
-\end{verbatim}
-The resulting ML-KEM file has 1,215,419,879 bytes. In this file IDs 2 through 257 represent m in little-endian bit order within each byte. There are 6,144 pinned ciphertext ports and 256 exposed shared-key ports. The reader can check the output against the ledger. For a small, directly inspectable instance see inverse/kem\_enc.small.cnf.
-
-The five three-bit controls restrict all other active input bits to zero and omit independent unused seed fields. They cover eight inputs per relation. The Falcon degree-two control separately covers all 65,536 assignments to its coefficient bits. The large Falcon predicate was also checked against a public synthetic PQClean fixture, four admissible rotations and four altered bases. The Lean theorems in the main text establish gate, trace and projection semantics. Their scope excludes end-to-end conformance of the C++ compiler.
-
-The following 36 pages retain the original component study and its source listings. The final appendix prints the source files for the pinned instances and their text audit.
-
-\clearpage
 \pagenumbering{arabic}
 
 \thispagestyle{plain}
@@ -157,16 +71,16 @@ Reducing Post-Quantum\\Cryptography to SAT\par}
 \vspace{6pt}
 {\large\sffamily\color{slate}Public relations, uniquely determined traces and structural costs\par}
 \vspace{4pt}
-{\sffamily\bfseries PolloXDDD\hfill\textnormal{\small\sffamily 4 December 2026}}
+{\sffamily\bfseries Kaoru Aguilera Katayama\hfill\textnormal{\small\sffamily 6 December 2026}}
 \section*{Abstract}
 \phantomsection\addcontentsline{toc}{section}{Abstract}
-A public computation can be described by the pairs of input and output strings it permits. We compile such graphs into bounded fan-in circuits and conjunctive normal form (CNF) with a unique internal trace for each valid pair. Exact accounting separates interface bits, allocated gates, clause widths, literal occurrences and depth. We apply the construction to ten post-quantum schemes. At standard parameters, the complete forward number-theoretic transforms (NTTs) of ML-KEM and ML-DSA use 1,310,624 and 5,734,411 gates in our implementation. A SHAKE tree node with two 128-bit children uses 151,360 gates. On a binary cyclic product of length 64, factoring a common parity reduces 4,096 gates to 127. The source and proofs explain why these counts depend on the chosen arithmetic, public constants and interface. We check emitted clauses against independent references on 4,800 input cases across exhaustively tested models and 17 further vectors. Lean 4 verifies the gate, trace and projection equivalences. The measurements describe individual computations and imply no bound on the time required to solve an inverse problem.
+We compile public computations into bounded fan-in circuits and conjunctive normal form (CNF) with uniquely determined internal traces. The study covers components from ten post-quantum schemes and six additional relations on synthetic observations for ML-KEM-512, ML-DSA-44, SLH-DSA-SHAKE-128f and Falcon-512. Exact accounting separates interface variables, gates, clauses, literal occurrences and depth. The forward NTTs of ML-KEM and ML-DSA use 1,310,624 and 5,734,411 gates, respectively. The six additional formulas expand to 97,528,273,242 bytes of ASCII DIMACS. Validation combines independent reference evaluations, synthetic test vectors, serialization comparisons and Lean 4 proofs of gate, trace and projection semantics. These results characterize representations and their structural costs; they do not establish the efficiency of solving the resulting formulas or uniqueness of a compatible witness.
 \section{Introduction}
 What has to be added to a Boolean circuit to specify its outputs in CNF? The answer depends on whether outputs remain visible, on the gate basis and on how often the same subexpression is built. Even the choice between a public coefficient supplied as an input and the same coefficient fixed at compile time can change the order of growth.
 
 We use one convention throughout. All input and output bits are original variables. A pinned constant and the results of allocated gates are auxiliary. We ask three questions. Does projection give exactly the intended relation? How many objects does the construction emit? Which changes in arithmetic and sharing reduce that number?
 
-The main evidence is the consolidated table on page~\pageref{tab:ledger}. The fifteen rows include two small NTT controls, two standard forward transforms and a full-width hash node. Each remaining row isolates a specific public operation. Scheme-level compositions receive symbolic bounds. No row purports to measure a complete encapsulation or signature verifier.
+The main evidence is the consolidated table on page~\pageref{tab:ledger}. The fifteen rows include two small NTT controls, two standard forward transforms and a full-width hash node. Each remaining row isolates a specific public operation. Scheme-level compositions receive symbolic bounds. The component ledger does not measure a complete encapsulation or signature verifier; the separate synthetic-observation study appears in Section~\ref{sec:publicdata}.
 \boxtext{\strap{CODE AND REPRODUCTION}\par
 \small The code used to implement the reductions, rerun the checks and regenerate the figures is available at \repolink. Appendix~\ref{app:source} also prints the complete executable sources.}
 
@@ -742,10 +656,80 @@ ID & Algorithm & Operation / parameters & $V_0$ & $V_a$ & $V$ & $C$ & $L$ & $G$ 
 \textbf{Guarantees.} For every row the indicated semantic result combines with Theorems~\ref{thm:graph} and~\ref{thm:cost} for soundness, completeness, unique extension, equisatisfiability and exact counts. Resource bounds use Proposition~\ref{prop:resource} and the dictionary assumptions in Section~\ref{sec:cost}. W, K and A have vector coverage. The remaining rows have exhaustive coverage.}
 \end{landscape}
 
+\clearpage
+\section{Relations for synthetic public observations}\label{sec:publicdata}
+\subsection{What is being encoded?}
+Fix public parameters p, observed bits b, and a deterministic forward circuit C. Write its output as (O,J), where O is the observed field and J is the quantity to expose. Let w be a candidate seed or key component, r any other coins, and D the admissible domain.
+
+\begin{verbatim}
+R(w,k)  iff  there exists r in D(w) with C(p,w,r) = (b,k).
+\end{verbatim}
+Compile C with distinct output ports and both directions of each gate definition. Fix p by substitution, pin O to b and require the domain flag. Leave w, r and J symbolic. For each fixed candidate the gates have exactly one trace by induction on their topological order. The pin clauses accept that trace exactly when the candidate is compatible. Projecting out the trace and r therefore gives R.
+
+\subsection{What would a solution establish?}
+For a nonempty feasible set, the original target is determined by the observation exactly when its value is constant across that set. To see necessity, choose two compatible executions with different target values. Both have identical public observations. Sufficiency follows because every compatible execution then supplies the same target. This issue is independent of solver speed.
+
+A signature verifier reads a public key, message and signature. Appending unused private-key variables gives every assignment to those variables. A signing-key question instead needs an explicit relation connecting a candidate key to the public evidence. An unknown application plaintext likewise needs the application encryption relation in addition to its encapsulation.
+
+\subsection{What each observation fixes}
+{\large\sffamily Parameter sets, witness domains and identification limits\par}
+\subsubsection{FIPS 203 / ML-KEM-512}
+kem\_enc fixes a valid synthetic public key and all 6,144 ciphertext bits. The 256 input bits are the internal message m used by encapsulation. The final 256 output ports expose the shared key K. The circuit computes the encapsulation randomness from m and the hash of the public key. Its satisfying assignments describe precisely the (m,K) pairs reproducing the observed ciphertext. An application message would require an additional ciphertext and decryption convention.
+
+kem\_key fixes the entire public key and leaves both 32-byte key-generation seeds d and z free. Public-key generation uses d. Changing z alters the serialized decapsulation key while leaving the public key and every honest encapsulation unchanged. Each feasible d is therefore compatible with all 2\textasciicircum{}256 choices of z.
+
+\subsubsection{FIPS 204 / ML-DSA-44}
+dsa\_key leaves the 256-bit key-generation seed free, pins the 1,312-byte public key and requires sampler success. The observed public matrix seed can be expanded once because equality to the candidate seed field is also enforced. Each secret polynomial receives 512 XOF bytes. Stable compaction keeps accepted nibbles in order and a count flag requires at least 256 accepted values. The formula covers executions within that budget. FIPS 204 Appendix C specifies 481 bytes as the minimum allowable limit for this sampler.
+
+\subsubsection{FIPS 205 / SLH-DSA-SHAKE-128f}
+slh\_key fixes the public seed and pins the complete 16-byte root. It computes all eight leaves of the top XMSS tree, their 35 Winternitz chains per leaf, and the internal hashes. SK.seed and SK.prf are free. SK.prf has no influence on the public root. slh\_r separately pins the 16-byte randomizer R from a deterministic synthetic signature with fixed message and context. This constrains SK.prf under the deterministic signing convention. It uses the signature prefix only.
+
+\subsubsection{FN-DSA lineage / Falcon-512}
+falcon512 fixes a public polynomial and leaves 14,336 coefficient bits free. It checks invertibility of f, f*h = g modulo 12289, the integer NTRU determinant fG-gF = 12289 in the negacyclic ring, coefficient bounds and a squared-norm bound of 16,822 for (f,g). The determinant is checked modulo 8,380,417. Every coefficient of the difference has absolute value at most 4,043,777, so modular zero implies integer zero. This is a compatible algebraic basis relation. The original basis, generation distribution and full key-generation acceptance procedure are outside this predicate. NIST lists FIPS 206 as in development. The specification used here is Falcon v1.2.
+
+\subsection{Exact counts and reproduction}
+{\large\sffamily Large pinned formulas, with separate interface ports\par}
+\begin{verbatim}
+Model          Variables       Gates          Clauses          Depth
+\end{verbatim}
+\begin{verbatim}
+kem_enc          12,687,840    12,681,183       46,311,460       6,908
+\end{verbatim}
+\begin{verbatim}
+kem_key           9,680,056     9,673,143       35,381,658       3,875
+\end{verbatim}
+\begin{verbatim}
+dsa_key          76,971,821    76,961,067      280,032,200      25,346
+\end{verbatim}
+\begin{verbatim}
+slh_key         675,847,233   675,846,848    2,532,418,177       3,962
+\end{verbatim}
+\begin{verbatim}
+slh_r               149,505       149,248          559,617         164
+\end{verbatim}
+\begin{verbatim}
+falcon512        72,171,235    72,156,897      261,741,064      14,777
+\end{verbatim}
+\subsubsection{Counting convention}
+For i free input bits, o distinct output ports, A AND gates, X XOR gates and u pinned output ports, the variable count is i+o+1+A+X. The emitted CNF has 1+3A+4X+2o+u clauses and 1+7A+12X+4o+u literal occurrences. The added units enforce public observations or domain checks. Depth is measured to an observed or exposed port.
+
+\subsubsection{Files and validation}
+The inverse directory contains the fixed public fixtures, directly readable small CNFs and relative gate records for the six large instances. The records expand deterministically to DIMACS. The unpacker requires only a C++17 compiler. The examples use only published synthetic fixtures. The direct serializer and separate decoder were compared by counts, expanded byte length and SHA-256. Exact values for both sizes appear in inverse/results.csv. No SAT solving is part of these measurements.
+
+\begin{verbatim}
+g++ -std=c++17 -O3 src/unpack.cpp -o unpack
+\end{verbatim}
+\begin{verbatim}
+xz -dc inverse/kem_enc.rg.xz | ./unpack > kem_enc.cnf
+\end{verbatim}
+The resulting ML-KEM file has 1,215,419,879 bytes. In this file IDs 2 through 257 represent m in little-endian bit order within each byte. There are 6,144 pinned ciphertext ports and 256 exposed shared-key ports. The reader can check the output against the ledger. For a small, directly inspectable instance see inverse/kem\_enc.small.cnf.
+
+The five three-bit controls restrict all other active input bits to zero and omit independent unused seed fields. They cover eight inputs per relation. The Falcon degree-two control separately covers all 65,536 assignments to its coefficient bits. The large Falcon predicate was also checked against a public synthetic PQClean fixture, four admissible rotations and four altered bases. The Lean theorems in the main text establish gate, trace and projection semantics. Their scope excludes end-to-end conformance of the C++ compiler.
+
 \section{Conclusions}
 Encoding costs depend on which data remain variable and how arithmetic is decomposed. All fifteen computations have the same exact conversion law, but their dominant costs differ. Constant modular multiplications dominate the two forward transforms. A fixed seed simplifies the early rounds of a tree node, while most of the permutation remains. In the all-ones cyclic example, factoring a common parity achieves a provable optimum with a linear number of gates.
 
-A uniquely determined trace guarantees correct projection under any interface restriction. It gives no efficient method for finding inputs consistent with an output. Exhaustive controls, vector tests and the machine-checked trace theorem address different parts of the correctness argument. The study does not supply an end-to-end conformance test, a complete cost for an entire scheme, or a lower bound for general modular arithmetic. A useful next comparison would keep the present interfaces fixed while replacing ripple arithmetic with other reduction and carry networks.
+A uniquely determined trace guarantees correct projection under any interface restriction. It gives no efficient method for finding inputs consistent with an output. Exhaustive controls, vector tests and the machine-checked trace theorem address different parts of the correctness argument. The component study does not supply an end-to-end conformance test or a lower bound for general modular arithmetic. The additional synthetic-observation measurements have the distinct scope specified in Section~\ref{sec:publicdata}. A useful next comparison would keep the present interfaces fixed while replacing ripple arithmetic with other reduction and carry networks.
 
 \phantomsection\addcontentsline{toc}{section}{References}
 {\small
@@ -1763,7 +1747,183 @@ def main():
                 tex = Path(temp)/(name+".tex")
                 tex.write_text(r"\documentclass[tikz,border=4pt]{standalone}"
                                r"\usepackage{pgfplots}\pgfplotsset{compat=1.17}"
-                               r"\begin{document}" + figure + r"\clearpage\section{Public-data relation implementations}
+                               r"\begin{document}" + figure + r"\end{document}")
+                subprocess.run(["tectonic","--outdir",str(dst.resolve()),str(tex)],
+                               check=True)
+
+
+if __name__ == "__main__":
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{src/check.py}\label{src:check}
+\code{stream} reads ordinary, gzip, XZ or split-XZ input. \code{digest} measures and hashes uncompressed text. \code{main} checks all ten source listings and the large digests. With \code{--rerun} it also compares all data, plot sources and graphs to a second run.
+\begin{lstlisting}[language=Python]
+"""Check printed sources, published DIMACS and optional regenerated outputs."""
+import argparse
+import gzip
+import hashlib
+import lzma
+from pathlib import Path
+from ledger import read
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def stream(folder, model):
+    """Return an open binary stream. Parts belong to a single XZ archive."""
+    base = folder / "dimacs" / (model+".cnf")
+    if base.exists():
+        return base.open("rb")
+    xz = Path(str(base)+".xz")
+    if xz.exists():
+        return lzma.open(xz, "rb")
+    parts = sorted(xz.parent.glob(xz.name+".part*"))
+    if parts:
+        import io
+        assert [p.name for p in parts] == [xz.name+f".part{i}" for i in range(1,5)]
+        return lzma.open(io.BytesIO(b"".join(p.read_bytes() for p in parts)), "rb")
+    return gzip.open(str(base)+".gz", "rb")
+
+
+def digest(folder, model):
+    """Return byte count and SHA-256 of uncompressed DIMACS, header included."""
+    check, size = hashlib.sha256(), 0
+    with stream(folder, model) as source:
+        while block := source.read(1 << 20):
+            check.update(block)
+            size += len(block)
+    return size, check.hexdigest()
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--rerun", type=Path)
+    fresh = parser.parse_args().rerun
+    # Check exact listing bodies, including the final source newline.
+    article = (ROOT/"Reducing_Post_Quantum_Cryptography_to_SAT.tex").read_text("utf8")
+    files = ["circuit", "models", "sponge", "experiment", "ntt", "ledger",
+             "stages", "figures", "check"]
+    sources = [ROOT/"src"/(s+".py") for s in files] + [ROOT/"formal"/"Graph.lean"]
+    for path in sources:
+        body = path.read_text("utf8")
+        assert article.count("\n"+body+"\\end"+"{lstlisting}") == 1, path
+    for row in read(ROOT/"data"/"ntt_audit.csv"):
+        assert digest(ROOT,row["model"]) == (int(row["bytes"]),row["sha256"])
+    print("All source listings and both large text digests match.")
+    if fresh:
+        assert fresh.resolve() != ROOT
+        for path in sorted((ROOT/"data").glob("*.csv")):
+            assert path.read_bytes() == (fresh/"data"/path.name).read_bytes(), path
+        for path in sorted((ROOT/"figures").glob("*.tex")):
+            assert path.read_bytes() == (fresh/"figures"/path.name).read_bytes(), path
+        for r in read(ROOT/"data"/"consolidated.csv"):
+            assert digest(ROOT,r["model"]) == digest(fresh,r["model"]), r["model"]
+        print("CSV tables, vector plot sources and all DIMACS streams match.")
+
+
+if __name__ == "__main__":
+    if not __debug__:
+        raise SystemExit("Run with Python assertions enabled.")
+    main()
+\end{lstlisting}
+\Needspace{12\baselineskip}\subsection{formal/Graph.lean}\label{src:Graph}
+The Lean types \code{Op}, \code{Tap} and \code{Step} specify the basis and signed references. \code{value}, \code{lookup}, \code{readTap} and \code{next} evaluate a step. \code{localCNF} evaluates the clauses, \code{run} returns the forward trace and \code{Trace} states its legality. The final three checks print the theorem signatures.
+\begin{lstlisting}[basicstyle=\leanmono\fontsize{7.7}{9.3}\selectfont,literate=]
+import Init
+
+namespace PublicGraph
+
+inductive Op where
+  | a | x
+
+def value : Op -> Bool -> Bool -> Bool
+  | .a, a, b => a && b
+  | .x, a, b => xor a b
+
+-- Signed tap into earlier wires. The environment is newest first.
+structure Tap where
+  index : Nat
+  flip : Bool
+
+def lookup : List Bool -> Nat -> Bool
+  | [], _ => false
+  | a :: _, 0 => a
+  | _ :: rest, n+1 => lookup rest n
+
+def readTap (e : List Bool) (t : Tap) : Bool :=
+  xor (lookup e t.index) t.flip
+
+structure Step where
+  op : Op
+  left : Tap
+  right : Tap
+
+def localCNF : Op -> Bool -> Bool -> Bool -> Bool
+  | .a, a, b, z =>
+    ((!a || !b || z) && (a || !z) && (b || !z))
+  | .x, a, b, z =>
+    ((a || b || !z) && (a || !b || z) &&
+     (!a || b || z) && (!a || !b || !z))
+
+theorem gate_iff (op : Op) (a b z : Bool) :
+    Iff (localCNF op a b z = true) (z = value op a b) := by
+  cases op <;> cases a <;> cases b <;> cases z <;> decide
+
+def next (g : Step) (e : List Bool) : Bool :=
+  value g.op (readTap e g.left) (readTap e g.right)
+
+def run : List Step -> List Bool -> List Bool
+  | [], _ => []
+  | g :: gs, e =>
+    let z := next g e
+    z :: run gs (z :: e)
+
+def Trace : List Step -> List Bool -> List Bool -> Prop
+  | [], _, zs => zs = []
+  | _ :: _, _, [] => False
+  | g :: gs, e, z :: zs =>
+    And (localCNF g.op (readTap e g.left) (readTap e g.right) z = true)
+        (Trace gs (z :: e) zs)
+
+-- The forward trace is the only legal trace for this input.
+theorem trace_iff (gs : List Step) (e zs : List Bool) :
+    Iff (Trace gs e zs) (zs = run gs e) := by
+  induction gs generalizing e zs with
+  | nil => rfl
+  | cons g gs ih =>
+    cases zs with
+    | nil => simp [Trace, run]
+    | cons z zs =>
+      change Iff (And _ (Trace gs (z :: e) zs))
+        (z :: zs = next g e :: run gs (next g e :: e))
+      rw [gate_iff, ih]
+      constructor
+      · rintro ⟨h, htail⟩
+        change z = next g e at h
+        subst z
+        rw [htail]
+      · intro h
+        cases h
+        exact ⟨rfl, rfl⟩
+
+-- Observable ports may be any projection, with fixed input in its closure.
+theorem graph_iff {W : Type} (gs : List Step) (e : List Bool)
+    (port : List Bool -> W) (y : W) :
+    Iff (Exists fun zs => And (Trace gs e zs) (port zs = y))
+        (port (run gs e) = y) := by
+  constructor
+  · rintro ⟨zs, ht, hy⟩
+    rw [(trace_iff gs e zs).mp ht] at hy
+    exact hy
+  · intro hy
+    exact ⟨run gs e, (trace_iff gs e _).mpr rfl, hy⟩
+
+#check gate_iff
+#check trace_iff
+#check graph_iff
+end PublicGraph
+\end{lstlisting}
+\clearpage\section{Public-data relation implementations}
 \Needspace{8\baselineskip}\subsection{\texorpdfstring{\code{src/emit.hpp}}{src/emit.hpp}}
 \begin{lstlisting}[language=C++]
 // C++17. Signed wires carry depth and eight forward test bits.
@@ -2752,180 +2912,5 @@ if __name__ == "__main__":
         raise SystemExit("Run with Python assertions enabled.")
     main()
 \end{lstlisting}
-\end{document}")
-                subprocess.run(["tectonic","--outdir",str(dst.resolve()),str(tex)],
-                               check=True)
 
-
-if __name__ == "__main__":
-    main()
-\end{lstlisting}
-\Needspace{12\baselineskip}\subsection{src/check.py}\label{src:check}
-\code{stream} reads ordinary, gzip, XZ or split-XZ input. \code{digest} measures and hashes uncompressed text. \code{main} checks all ten source listings and the large digests. With \code{--rerun} it also compares all data, plot sources and graphs to a second run.
-\begin{lstlisting}[language=Python]
-"""Check printed sources, published DIMACS and optional regenerated outputs."""
-import argparse
-import gzip
-import hashlib
-import lzma
-from pathlib import Path
-from ledger import read
-
-ROOT = Path(__file__).resolve().parents[1]
-
-
-def stream(folder, model):
-    """Return an open binary stream. Parts belong to a single XZ archive."""
-    base = folder / "dimacs" / (model+".cnf")
-    if base.exists():
-        return base.open("rb")
-    xz = Path(str(base)+".xz")
-    if xz.exists():
-        return lzma.open(xz, "rb")
-    parts = sorted(xz.parent.glob(xz.name+".part*"))
-    if parts:
-        import io
-        assert [p.name for p in parts] == [xz.name+f".part{i}" for i in range(1,5)]
-        return lzma.open(io.BytesIO(b"".join(p.read_bytes() for p in parts)), "rb")
-    return gzip.open(str(base)+".gz", "rb")
-
-
-def digest(folder, model):
-    """Return byte count and SHA-256 of uncompressed DIMACS, header included."""
-    check, size = hashlib.sha256(), 0
-    with stream(folder, model) as source:
-        while block := source.read(1 << 20):
-            check.update(block)
-            size += len(block)
-    return size, check.hexdigest()
-
-
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--rerun", type=Path)
-    fresh = parser.parse_args().rerun
-    # Check exact listing bodies, including the final source newline.
-    article = (ROOT/"Reducing_Post_Quantum_Cryptography_to_SAT.tex").read_text("utf8")
-    files = ["circuit", "models", "sponge", "experiment", "ntt", "ledger",
-             "stages", "figures", "check"]
-    sources = [ROOT/"src"/(s+".py") for s in files] + [ROOT/"formal"/"Graph.lean"]
-    for path in sources:
-        body = path.read_text("utf8")
-        assert article.count("\n"+body+"\\end"+"{lstlisting}") == 1, path
-    for row in read(ROOT/"data"/"ntt_audit.csv"):
-        assert digest(ROOT,row["model"]) == (int(row["bytes"]),row["sha256"])
-    print("All source listings and both large text digests match.")
-    if fresh:
-        assert fresh.resolve() != ROOT
-        for path in sorted((ROOT/"data").glob("*.csv")):
-            assert path.read_bytes() == (fresh/"data"/path.name).read_bytes(), path
-        for path in sorted((ROOT/"figures").glob("*.tex")):
-            assert path.read_bytes() == (fresh/"figures"/path.name).read_bytes(), path
-        for r in read(ROOT/"data"/"consolidated.csv"):
-            assert digest(ROOT,r["model"]) == digest(fresh,r["model"]), r["model"]
-        print("CSV tables, vector plot sources and all DIMACS streams match.")
-
-
-if __name__ == "__main__":
-    if not __debug__:
-        raise SystemExit("Run with Python assertions enabled.")
-    main()
-\end{lstlisting}
-\Needspace{12\baselineskip}\subsection{formal/Graph.lean}\label{src:Graph}
-The Lean types \code{Op}, \code{Tap} and \code{Step} specify the basis and signed references. \code{value}, \code{lookup}, \code{readTap} and \code{next} evaluate a step. \code{localCNF} evaluates the clauses, \code{run} returns the forward trace and \code{Trace} states its legality. The final three checks print the theorem signatures.
-\begin{lstlisting}[basicstyle=\leanmono\fontsize{7.7}{9.3}\selectfont,literate=]
-import Init
-
-namespace PublicGraph
-
-inductive Op where
-  | a | x
-
-def value : Op -> Bool -> Bool -> Bool
-  | .a, a, b => a && b
-  | .x, a, b => xor a b
-
--- Signed tap into earlier wires. The environment is newest first.
-structure Tap where
-  index : Nat
-  flip : Bool
-
-def lookup : List Bool -> Nat -> Bool
-  | [], _ => false
-  | a :: _, 0 => a
-  | _ :: rest, n+1 => lookup rest n
-
-def readTap (e : List Bool) (t : Tap) : Bool :=
-  xor (lookup e t.index) t.flip
-
-structure Step where
-  op : Op
-  left : Tap
-  right : Tap
-
-def localCNF : Op -> Bool -> Bool -> Bool -> Bool
-  | .a, a, b, z =>
-    ((!a || !b || z) && (a || !z) && (b || !z))
-  | .x, a, b, z =>
-    ((a || b || !z) && (a || !b || z) &&
-     (!a || b || z) && (!a || !b || !z))
-
-theorem gate_iff (op : Op) (a b z : Bool) :
-    Iff (localCNF op a b z = true) (z = value op a b) := by
-  cases op <;> cases a <;> cases b <;> cases z <;> decide
-
-def next (g : Step) (e : List Bool) : Bool :=
-  value g.op (readTap e g.left) (readTap e g.right)
-
-def run : List Step -> List Bool -> List Bool
-  | [], _ => []
-  | g :: gs, e =>
-    let z := next g e
-    z :: run gs (z :: e)
-
-def Trace : List Step -> List Bool -> List Bool -> Prop
-  | [], _, zs => zs = []
-  | _ :: _, _, [] => False
-  | g :: gs, e, z :: zs =>
-    And (localCNF g.op (readTap e g.left) (readTap e g.right) z = true)
-        (Trace gs (z :: e) zs)
-
--- The forward trace is the only legal trace for this input.
-theorem trace_iff (gs : List Step) (e zs : List Bool) :
-    Iff (Trace gs e zs) (zs = run gs e) := by
-  induction gs generalizing e zs with
-  | nil => rfl
-  | cons g gs ih =>
-    cases zs with
-    | nil => simp [Trace, run]
-    | cons z zs =>
-      change Iff (And _ (Trace gs (z :: e) zs))
-        (z :: zs = next g e :: run gs (next g e :: e))
-      rw [gate_iff, ih]
-      constructor
-      · rintro ⟨h, htail⟩
-        change z = next g e at h
-        subst z
-        rw [htail]
-      · intro h
-        cases h
-        exact ⟨rfl, rfl⟩
-
--- Observable ports may be any projection, with fixed input in its closure.
-theorem graph_iff {W : Type} (gs : List Step) (e : List Bool)
-    (port : List Bool -> W) (y : W) :
-    Iff (Exists fun zs => And (Trace gs e zs) (port zs = y))
-        (port (run gs e) = y) := by
-  constructor
-  · rintro ⟨zs, ht, hy⟩
-    rw [(trace_iff gs e zs).mp ht] at hy
-    exact hy
-  · intro hy
-    exact ⟨run gs e, (trace_iff gs e _).mpr rfl, hy⟩
-
-#check gate_iff
-#check trace_iff
-#check graph_iff
-end PublicGraph
-\end{lstlisting}
 \end{document}
