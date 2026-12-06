@@ -16,14 +16,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: main
-          fetch-depth: 1
-          sparse-checkout: |
-            Reducing_Post_Quantum_Cryptography_to_SAT.tex
-            Reducing_Post_Quantum_Cryptography_to_SAT.pdf
-          sparse-checkout-cone-mode: false
+      - name: Checkout SHA-256 repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git --version
+          git init --object-format=sha256
+          git remote add origin "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}.git"
+          auth="$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 -w0)"
+          echo "::add-mask::$auth"
+          git config --local http.extraheader "AUTHORIZATION: basic $auth"
+          git sparse-checkout init --no-cone
+          git sparse-checkout set --no-cone /Reducing_Post_Quantum_Cryptography_to_SAT.tex /Reducing_Post_Quantum_Cryptography_to_SAT.pdf
+          git fetch --depth=1 --filter=blob:none origin refs/heads/main
+          git checkout -B main FETCH_HEAD
+          test "$(git rev-parse --show-object-format)" = sha256
+          git rev-parse HEAD
+          test -s Reducing_Post_Quantum_Cryptography_to_SAT.tex
       - name: Install XeLaTeX
         run: sudo apt-get update && sudo apt-get install -y --no-install-recommends texlive-xetex texlive-latex-extra texlive-science texlive-pictures fonts-dejavu poppler-utils
       - name: Compile twice
